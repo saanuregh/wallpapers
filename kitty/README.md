@@ -1,22 +1,23 @@
 # Dot Field Kitty
 
-A live wallpaper for [Lively Wallpaper](https://github.com/lively-community/lively) on Windows. It
-draws a dithered dot field with stars, glowing ribbons, and a moon, and a kitty that chases, bats,
-and pounces on a yarn ball—and now and then catches it.
+A live wallpaper for [Lively Wallpaper](https://github.com/lively-community/lively) on Windows (and
+any WebGL-capable browser). It draws a dithered dot field with stars, glowing ribbons, and a moon,
+and a kitty that chases, bats, and pounces on a yarn ball—and now and then catches it.
 
-It is a web page (`index.html` and `js/`), not a video, so it runs at the monitor's refresh rate
+It is a web page (`index.html` and `js/`), not a video, so it runs at your monitor's refresh rate
 and reacts to the mouse: moving over the kitty pets it, clicking it makes it jump, and clicking
 elsewhere throws the ball from there.
 
 ## Install
 
-1. Get the zip, one of two ways:
-   - Build it: `nix build .#kitty`. The zip is `result/dot-field-kitty.zip`.
-   - Download it: the `kitty` workflow builds it whenever `kitty/` changes on `main`.
-     `gh run download --name dot-field-kitty.zip` fetches the newest, or open the run on GitHub
-     and download it from its Artifacts.
-2. Copy the zip to the Windows machine and drag it into the Lively window.
-3. Right-click the wallpaper in Lively and choose Customise for the settings.
+1. Get `dot-field-kitty.zip`, one of two ways:
+   - **Download:** open the latest `kitty` run under GitHub Actions and download the
+     `dot-field-kitty.zip` artifact (or run `gh run download --name dot-field-kitty.zip`).
+   - **Build locally:** zip `LivelyInfo.json`, `LivelyProperties.json`, `index.html`, `js/`,
+     `preview.gif`, and `thumbnail.jpg` from this folder (or run `nix build .#kitty` from the repo
+     root).
+2. Drag `dot-field-kitty.zip` into the Lively Wallpaper window.
+3. Right-click the wallpaper in Lively and choose **Customise** for settings.
 
 The page needs WebGL and shows a blank screen without it.
 
@@ -34,23 +35,23 @@ The page needs WebGL and shows a blank screen without it.
 | `js/mind.js`, `js/play.js`, `js/brain.js` | What the kitty does                                                   |
 | `js/main.js`                              | Screen layout, settings, pointer input and the frame loop             |
 | `preview.gif`, `thumbnail.jpg`            | What Lively shows in its library; made with `tools/record-preview.js` |
-| `tests/`                                  | Tests run by the `kitty` flake check                                  |
+| `tests/`                                  | Offline Node tests                                                    |
 | `tools/`                                  | Scripts for working on the wallpaper                                  |
 
 ## Working on it
 
-Open `index.html` in Chromium to see it. Add `?hold=sit` (or any state in `js/brain.js` or
+Open `index.html` in Chromium to preview it. Add `?hold=sit` (or any state in `js/brain.js` or
 `js/play.js`) to keep the kitty in one pose.
 
-| Task                                   | Command                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| Run the tests                          | `node --test` in this folder, or `nix build .#checks.x86_64-linux.kitty` |
-| Prove a change kept behaviour the same | `node tools/fingerprint.js` before and after; compare                    |
-| Look over every coat                   | `node tools/coat-sheet.js OUT_DIR [dark\|light]`                         |
-| Re-record the looping preview          | `node tools/record-preview.js FRAMES_DIR 12.55 20`                       |
+| Task                                   | Command                                            |
+| -------------------------------------- | -------------------------------------------------- |
+| Run the tests (Node 20+)               | `node --test`                                      |
+| Prove a change kept behaviour the same | `node tools/fingerprint.js` before and after       |
+| Look over every coat                   | `node tools/coat-sheet.js OUT_DIR [dark\|light]`   |
+| Re-record the looping preview          | `node tools/record-preview.js FRAMES_DIR 12.55 20` |
 
-The last two need `chromium` on the PATH; `tools/record-preview.js` explains how to turn its frames
-into `preview.gif`.
+The last two need `chromium` on your `PATH`; `tools/record-preview.js` explains how to turn its
+frames into `preview.gif`.
 
 To add a coat, add an entry to `js/coats.js` and its name to the `kitty` list in
-`LivelyProperties.json`, before "Surprise me". A test fails when the two lists differ.
+`LivelyProperties.json`, before `"Surprise me"`. The test suite checks that the two lists agree.

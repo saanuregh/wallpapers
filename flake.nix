@@ -13,53 +13,33 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
-
-      # Each entry maps to `./<name>/default.nix` (package) and `./<name>/check.nix` (check).
-      wallpapers = [
-        "kitty"
-      ];
-
-      formatterFor =
-        pkgs:
-        pkgs.treefmt.withConfig {
-          runtimeInputs = with pkgs; [
-            bun
-            nixfmt
-          ];
-          settings = {
-            tree-root-file = "flake.nix";
-            formatter = {
-              nixfmt = {
-                command = "nixfmt";
-                includes = [ "*.nix" ];
-              };
-              bun-fmt = {
-                command = "bun";
-                options = [
-                  "fmt"
-                  "--print-width=100"
-                ];
-                includes = [
-                  "*.json"
-                  "*.md"
-                  "*.yaml"
-                  "*.yml"
-                ];
-              };
-            };
-          };
-        };
+      formatterFor = import ./nix/formatter.nix;
+      mkDotField = { pkgs, modes }: (import ./nix/dot-field.nix { inherit pkgs; }).mk modes;
     in
     {
+      lib = {
+        inherit mkDotField;
+      };
+
+      overlays.default = final: _prev: {
+        mkDotFieldWallpaper =
+          modes:
+          mkDotField {
+            pkgs = final;
+            inherit modes;
+          };
+      };
+
       packages = forAllSystems (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          built = nixpkgs.lib.genAttrs wallpapers (name: import ./${name} { inherit pkgs; });
+          kitty = (import ./nix/kitty.nix { inherit pkgs; }).package;
+          dot-field = (import ./nix/dot-field.nix { inherit pkgs; }).package;
         in
-        built
-        // {
-          default = built.kitty;
+        {
+          default = kitty;
+          inherit kitty dot-field;
         }
       );
 
@@ -69,8 +49,9 @@
           pkgs = nixpkgs.legacyPackages.${system};
           formatter = formatterFor pkgs;
         in
-        nixpkgs.lib.genAttrs wallpapers (name: import ./${name}/check.nix { inherit pkgs; })
-        // {
+        {
+          kitty = (import ./nix/kitty.nix { inherit pkgs; }).check;
+          dot-field = (import ./nix/dot-field.nix { inherit pkgs; }).check;
           format = pkgs.runCommand "check-format" { nativeBuildInputs = [ formatter ]; } ''
             cp -r ${self} src
             chmod -R u+w src
@@ -92,7 +73,12 @@
           default = pkgs.mkShellNoCC {
             packages = [
               (formatterFor pkgs)
+              pkgs.ffmpeg-headless
               pkgs.nodejs
+              (pkgs.python3.withPackages (p: [
+                p.numpy
+                p.pillow
+              ]))
               pkgs.zip
             ];
           };

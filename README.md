@@ -1,23 +1,21 @@
 # wallpapers
 
-A collection of live wallpapers, built and tested with Nix.
+A collection of live wallpapers.
 
 ## Wallpapers
 
-| Name                      | Target           | Build               | Details                            |
-| ------------------------- | ---------------- | ------------------- | ---------------------------------- |
-| `kitty` (Dot Field Kitty) | Lively Wallpaper | `nix build .#kitty` | [kitty/README.md](kitty/README.md) |
+| Wallpaper           | Platform / Format                          | How to use                                                                             |
+| ------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| **Dot Field Kitty** | Windows ([Lively Wallpaper]) / any browser | Download `dot-field-kitty.zip` or open `kitty/index.html` ([details](kitty/README.md)) |
+| **Dot Field**       | 4K still PNG + seamless 30 s MP4 loop      | Render with Python + FFmpeg ([details](dot-field/README.md))                           |
 
-## Common tasks
+[Lively Wallpaper]: https://github.com/lively-community/lively
 
-| I want to…            | Run                  |
-| --------------------- | -------------------- |
-| Build a wallpaper     | `nix build .#<name>` |
-| Run all checks        | `nix flake check -L` |
-| Format the repository | `nix fmt`            |
+## Nix
 
-## Adding a wallpaper
+If you use Nix / NixOS, `flake.nix` exposes:
 
-1. Create `<name>/` with `default.nix` (builds the deliverable), `check.nix` (tests it), and `README.md`.
-2. Add `"<name>"` to the `wallpapers` list in `flake.nix`.
-3. Add or extend a workflow under `.github/workflows/` if you want CI artifacts.
+- `packages.<system>.kitty` — builds `dot-field-kitty.zip`
+- `packages.<system>.dot-field` — builds default dark/light PNGs and MP4 loops
+- `lib.mkDotField { inherit pkgs modes; }` and `overlays.default` (`pkgs.mkDotFieldWallpaper`) — render `dot-field` with custom palettes
+- `nix flake check` — runs all tests and formatting checks
