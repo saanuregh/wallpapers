@@ -1,0 +1,117 @@
+{
+  "kittySize": {
+    "type": "slider",
+    "value": 100,
+    "min": 50,
+    "max": 250,
+    "step": 5,
+    "text": "Kitty size (%)",
+    "help": "How big the kitty is."
+  },
+  "floorHeight": {
+    "type": "slider",
+    "value": 7,
+    "min": 0,
+    "max": 40,
+    "step": 1,
+    "text": "Floor height (%)",
+    "help": "How far above the bottom edge the kitty walks. Raise it to clear the taskbar."
+  },
+  "dotGrid": {
+    "type": "slider",
+    "value": 10,
+    "min": 6,
+    "max": 24,
+    "step": 1,
+    "text": "Dot spacing",
+    "help": "Pixels between dots on a 4K screen; scaled for other screens."
+  },
+  "cloudSpeed": {
+    "type": "slider",
+    "value": 100,
+    "min": 0,
+    "max": 400,
+    "step": 10,
+    "text": "Cloud speed (%)",
+    "help": "How fast the dot clouds reshape."
+  },
+  "catchChance": {
+    "type": "slider",
+    "value": 35,
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "text": "Catch chance (%)",
+    "help": "How often the kitty catches and hugs the ball when it lands on it; otherwise it bats or kicks it."
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Frame rate",
+    "items": ["Monitor refresh rate", "120", "60", "30"]
+  },
+  "yarnBall": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Yarn ball"
+  },
+  "butterflies": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Butterflies"
+  },
+  "magic": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Magic: stars, ribbons, moon, fireflies and sparkles"
+  },
+  "kitty": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Kitty",
+    "items": [
+      "Cream tabby",
+      "Ginger tabby",
+      "Grey tabby",
+      "Black",
+      "Tuxedo",
+      "White",
+      "Calico",
+      "Siamese",
+      "Blue-grey",
+      "Surprise me"
+    ]
+  },
+  "accessory": {
+    "type": "dropdown",
+    "value": 1,
+    "text": "Kitty wears",
+    "items": ["Nothing", "Fairy wings", "Wizard hat"]
+  },
+  "theme": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Colours",
+    "items": ["Dark", "Light", "Custom (the colours below)"]
+  },
+  "accentColor": {
+    "type": "color",
+    "value": "#FF8FB3",
+    "text": "Nose, ears and yarn"
+  },
+  "groundColor": {
+    "type": "color",
+    "value": "#0E0E0E",
+    "text": "Background"
+  },
+  "dotColorA": {
+    "type": "color",
+    "value": "#82B4FE",
+    "text": "Dot colour 1"
+  },
+  "dotColorB": {
+    "type": "color",
+    "value": "#C09EFC",
+    "text": "Dot colour 2"
+  }
+}

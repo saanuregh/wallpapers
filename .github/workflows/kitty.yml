@@ -1,0 +1,48 @@
+# Tests the Dot Field Kitty Lively wallpaper (`kitty/`) and builds its zip, attached to the run
+# as `dot-field-kitty.zip`. Runs when `kitty/` changes on `main`, or by hand:
+# `gh workflow run kitty.yml`.
+name: kitty
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - kitty/**
+      - flake.nix
+      - flake.lock
+      - .github/workflows/kitty.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitty-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          # Lets Nix fetch flake inputs from GitHub without hitting the anonymous rate limit.
+          github_access_token: ${{ github.token }}
+
+      - name: Run checks
+        run: nix flake check --print-build-logs
+
+      - name: Build the zip
+        run: nix build --print-build-logs .#kitty
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: result/dot-field-kitty.zip
+          # Upload the zip itself, so the download is the file Lively takes.
+          archive: false
+          if-no-files-found: error
