@@ -1,5 +1,5 @@
 {
-  description = "Live wallpapers";
+  description = "Cross-platform live and looping wallpapers";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -34,12 +34,39 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          kitty = (import ./nix/kitty.nix { inherit pkgs; }).package;
+          lively = import ./nix/lively.nix { inherit pkgs; };
           dot-field = (import ./nix/dot-field.nix { inherit pkgs; }).package;
+          dot-field-lively = lively.mk "dot-field";
+          dot-field-kitty-lively = lively.mk "dot-field-kitty";
         in
         {
-          default = kitty;
-          inherit kitty dot-field;
+          default = dot-field-kitty-lively;
+          inherit dot-field dot-field-lively dot-field-kitty-lively;
+          dot-field-kitty = dot-field-kitty-lively;
+        }
+      );
+
+      apps = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          cli = pkgs.writeShellApplication {
+            name = "wallpapers";
+            runtimeInputs = [
+              pkgs.bun
+              pkgs.ffmpeg-headless
+            ];
+            text = ''
+              exec bun ${self}/tools/wallpapers.js "$@"
+            '';
+          };
+        in
+        {
+          default = {
+            type = "app";
+            program = "${cli}/bin/wallpapers";
+            meta.description = "Build and render cross-platform wallpapers";
+          };
         }
       );
 
@@ -50,8 +77,22 @@
           formatter = formatterFor pkgs;
         in
         {
-          kitty = (import ./nix/kitty.nix { inherit pkgs; }).check;
-          dot-field = (import ./nix/dot-field.nix { inherit pkgs; }).check;
+          tests =
+            pkgs.runCommand "check-wallpapers-tests"
+              {
+                nativeBuildInputs = [
+                  pkgs.bun
+                  pkgs.ffmpeg-headless
+                  pkgs.unzip
+                ];
+              }
+              ''
+                cp -r ${self} src
+                chmod -R u+w src
+                cd src
+                bun tools/wallpapers.js test
+                touch $out
+              '';
           format = pkgs.runCommand "check-format" { nativeBuildInputs = [ formatter ]; } ''
             cp -r ${self} src
             chmod -R u+w src
@@ -68,19 +109,19 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          basePackages = [
+            (formatterFor pkgs)
+            pkgs.bun
+            pkgs.ffmpeg-headless
+          ];
         in
         {
           default = pkgs.mkShellNoCC {
-            packages = [
-              (formatterFor pkgs)
-              pkgs.ffmpeg-headless
-              pkgs.nodejs
-              (pkgs.python3.withPackages (p: [
-                p.numpy
-                p.pillow
-              ]))
-              pkgs.zip
-            ];
+            packages = basePackages;
+          };
+          render = pkgs.mkShellNoCC {
+            packages = basePackages ++ [ pkgs.chromium ];
+            BUN_CHROME_PATH = "${pkgs.chromium}/bin/chromium";
           };
         }
       );

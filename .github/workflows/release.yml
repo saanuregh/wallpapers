@@ -1,0 +1,108 @@
+# Builds cross-platform Lively zips, PNG stills, and MP4 loops across 1080p/1440p/4K at 30/60 fps
+# and publishes them to a GitHub Release on v* tags (or uploads artifacts on manual dispatch).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lively-and-stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Build Lively zips and stills
+        run: |
+          bun tools/wallpapers.js lively all -o dist
+          bun tools/wallpapers.js still all --mode all --size all --zip -o dist
+
+      - name: Upload Lively and stills bundles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-lively-and-stills
+          path: dist/*.zip
+          if-no-files-found: error
+
+  videos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        wallpaper: [dot-field, dot-field-kitty]
+        preset: [1080p30, 1080p60, 1440p30, 1440p60, 4k30, 4k60]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Render ${{ matrix.wallpaper }} ${{ matrix.preset }} (dark + light)
+        run: |
+          bun tools/wallpapers.js video "${{ matrix.wallpaper }}" \
+            --mode all \
+            --preset "${{ matrix.preset }}" \
+            --zip \
+            -o dist
+
+      - name: Upload video bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-video-${{ matrix.wallpaper }}-${{ matrix.preset }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [lively-and-stills, videos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd release-assets
+          sha256sum *.zip | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined release bundle artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle
+          path: release-assets/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "$TAG" --generate-notes
+          fi

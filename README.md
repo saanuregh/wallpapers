@@ -1,21 +1,90 @@
-# wallpapers
+# Wallpapers
 
-A collection of live wallpapers.
+Cross-platform live and looping wallpapers built with plain HTML/JS/WebGL and [Bun](https://bun.sh).
+Every wallpaper ships as both a **Lively Wallpaper** `.zip` (Windows & browsers) and seamless
+**Linux video loops (MP4) + stills (PNG)** in dark and light modes at 1080p, 1440p, and 4K (30 and
+60 fps).
 
 ## Wallpapers
 
-| Wallpaper           | Platform / Format                          | How to use                                                                             |
-| ------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| **Dot Field Kitty** | Windows ([Lively Wallpaper]) / any browser | Download `dot-field-kitty.zip` or open `kitty/index.html` ([details](kitty/README.md)) |
-| **Dot Field**       | 4K still PNG + seamless 30 s MP4 loop      | Render with Python + FFmpeg ([details](dot-field/README.md))                           |
+| Wallpaper                                                 | Description                                                                               | Lively (Windows / Web) | Linux MP4 & PNG |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------- | --------------- |
+| [`dot-field`](wallpapers/dot-field/README.md)             | Calm dithered dot-field of slow-drifting procedural clouds in dark, light, or custom hues | Yes                    | Yes             |
+| [`dot-field-kitty`](wallpapers/dot-field-kitty/README.md) | Dot field with stars, aurora, moon/sun, and an interactive kitty playing with a yarn ball | Yes                    | Yes             |
 
-[Lively Wallpaper]: https://github.com/lively-community/lively
+## Quick install (prebuilt)
 
-## Nix
+Download from [GitHub Releases](https://github.com/saanuregh/wallpapers/releases):
 
-If you use Nix / NixOS, `flake.nix` exposes:
+- **Windows ([Lively Wallpaper](https://github.com/lively-community/lively)):** download
+  `<name>-lively.zip` and drag it into the Lively window. Right-click → **Customise** for theme,
+  dot size, speed, and coat settings.
+- **Linux (live video loop on Wayland):** download `<name>-video-<res>-<fps>fps.zip` (contains both
+  dark and light `.mp4` + `.png`) and run with [`mpvpaper`](https://github.com/GhostNaN/mpvpaper):
 
-- `packages.<system>.kitty` — builds `dot-field-kitty.zip`
-- `packages.<system>.dot-field` — builds default dark/light PNGs and MP4 loops
-- `lib.mkDotField { inherit pkgs modes; }` and `overlays.default` (`pkgs.mkDotFieldWallpaper`) — render `dot-field` with custom palettes
-- `nix flake check` — runs all tests and formatting checks
+  ```sh
+  mpvpaper -o "no-audio loop-file=inf" '*' dot-field-kitty-dark-3840x2160-60fps.mp4
+  ```
+
+- **Linux (static PNG):** download `<name>-stills.zip` and set with `hyprpaper`, `swww`, or your
+  desktop's wallpaper picker:
+
+  ```sh
+  swww img dot-field-dark-4k.png
+  ```
+
+## Render locally
+
+Requirements: [Bun](https://bun.sh) 1.4+ and `ffmpeg` (plus Chromium/Chrome on Linux or Windows
+when recording interactive web wallpapers like `dot-field-kitty`; macOS uses native `WKWebView`).
+
+```sh
+# List available wallpapers and video presets
+bun tools/wallpapers.js list
+
+# Build Lively Wallpaper zips
+bun tools/wallpapers.js lively all -o dist
+
+# Render PNG stills (1080p, 1440p, 4k, or custom WxH)
+bun tools/wallpapers.js still dot-field --mode all --size 4k -o dist
+
+# Render seamless MP4 loops (preset or custom dimensions/fps/encoder)
+bun tools/wallpapers.js video dot-field-kitty --mode dark --preset 4k60 -o dist
+bun tools/wallpapers.js video dot-field --mode dark --width 2560 --height 1440 --fps 60 --encoder libx265 -o dist
+
+# Run the test suite
+bun tools/wallpapers.js test
+```
+
+## Layout
+
+- `wallpapers/<name>/` — self-contained wallpapers auto-discovered via `wallpaper.json`.
+- `shared/web/` — shared browser WebGL dot-field shader (`field.js`) and colour helpers (`colour.js`).
+- `tools/` — zero-dependency Bun CLI (`wallpapers.js`), web recorder (`record-web.js`), and ZIP/PNG/WebView helpers (`lib/`).
+- `nix/` & `flake.nix` — optional Nix flake integration.
+
+## Optional: Nix
+
+Nix is not required, but `flake.nix` exposes packages, an overlay, and dev shells for NixOS users:
+
+```nix
+inputs.wallpapers.url = "github:saanuregh/wallpapers";
+# Apply inputs.wallpapers.overlays.default, then:
+pkgs.mkDotFieldWallpaper {
+  dark = { ground = "#0e0e0e"; border = "#3f3f3f"; hues = [ "#82b4fe" "#c09efc" ]; };
+  light = { ground = "#e2e2e2"; border = "#cbcbcb"; hues = [ "#2b61b0" "#764cb2" ]; };
+}
+```
+
+```sh
+nix build .#dot-field                  # dark & light 4K stills + 15fps loops (offline, no Chromium)
+nix build .#dot-field-lively           # dot-field-lively.zip
+nix build .#dot-field-kitty-lively     # dot-field-kitty-lively.zip
+nix run . -- list                      # run the unified Bun CLI
+nix develop .#render                   # shell with bun, ffmpeg, and chromium
+nix flake check -L                     # run offline tests and formatting checks
+```
+
+## License
+
+[MIT](LICENSE)

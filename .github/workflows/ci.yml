@@ -1,4 +1,4 @@
-# Runs all flake checks on pushes to main and pull requests.
+# Runs Bun tests, Lively zip packaging, and Nix flake checks on pushes and pull requests.
 name: ci
 
 on:
@@ -15,7 +15,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  bun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Run tests
+        run: bun tools/wallpapers.js test
+
+      - name: Build Lively zips
+        run: bun tools/wallpapers.js lively all -o dist
+
+      - name: Upload Lively zips
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lively-zips
+          path: dist/*-lively.zip
+          if-no-files-found: error
+
+  nix:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

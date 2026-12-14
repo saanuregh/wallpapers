@@ -3,7 +3,6 @@ pkgs.treefmt.withConfig {
   runtimeInputs = with pkgs; [
     bun
     nixfmt
-    ruff
   ];
   settings = {
     tree-root-file = "flake.nix";
@@ -12,21 +11,6 @@ pkgs.treefmt.withConfig {
         command = "nixfmt";
         includes = [ "*.nix" ];
       };
-      ruff-check = {
-        command = "ruff";
-        options = [
-          "check"
-          "--fix"
-        ];
-        includes = [ "*.py" ];
-        priority = 1;
-      };
-      ruff-format = {
-        command = "ruff";
-        options = [ "format" ];
-        includes = [ "*.py" ];
-        priority = 2;
-      };
       bun-fmt = {
         command = "bun";
         options = [
@@ -34,6 +18,7 @@ pkgs.treefmt.withConfig {
           "--print-width=100"
         ];
         includes = [
+          "*.js"
           "*.json"
           "*.md"
           "*.yaml"

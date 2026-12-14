@@ -1,0 +1,45 @@
+{
+  "theme": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Colours",
+    "items": ["Dark", "Light", "Custom"]
+  },
+  "groundColor": {
+    "type": "color",
+    "value": "#18181F",
+    "text": "Background colour (Custom)"
+  },
+  "dotColorA": {
+    "type": "color",
+    "value": "#6898D4",
+    "text": "First dot colour (Custom)"
+  },
+  "dotColorB": {
+    "type": "color",
+    "value": "#9478D0",
+    "text": "Second dot colour (Custom)"
+  },
+  "dotGrid": {
+    "type": "slider",
+    "min": 6,
+    "max": 20,
+    "step": 1,
+    "value": 10,
+    "text": "Dot size"
+  },
+  "cloudSpeed": {
+    "type": "slider",
+    "min": 0,
+    "max": 200,
+    "step": 10,
+    "value": 100,
+    "text": "Cloud speed (%)"
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Frame rate",
+    "items": ["Monitor refresh", "120 fps", "60 fps", "30 fps"]
+  }
+}
