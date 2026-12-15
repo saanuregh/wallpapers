@@ -2,8 +2,8 @@
 
 Cross-platform live and looping wallpapers built with plain HTML/JS/WebGL and [Bun](https://bun.sh).
 Every wallpaper ships as both a **Lively Wallpaper** `.zip` (Windows & browsers) and seamless
-**Linux video loops (MP4) + stills (PNG)** in dark and light modes at 1080p, 1440p, and 4K (30 and
-60 fps).
+**Linux video loops (MP4) + stills (PNG)** in dark and light modes (`dot-field-oled`
+is dark only) at 1080p, 1440p, and 4K (30 and 60 fps).
 
 ## Wallpapers
 
@@ -11,6 +11,7 @@ Every wallpaper ships as both a **Lively Wallpaper** `.zip` (Windows & browsers)
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------- | --------------- |
 | [`dot-field`](wallpapers/dot-field/README.md)             | Calm dithered dot-field of slow-drifting procedural clouds in dark, light, or custom hues | Yes                    | Yes             |
 | [`dot-field-kitty`](wallpapers/dot-field-kitty/README.md) | Dot field with stars, aurora, moon/sun, and an interactive kitty playing with a yarn ball | Yes                    | Yes             |
+| [`dot-field-oled`](wallpapers/dot-field-oled/README.md)   | Dot field on true black for OLED screens, with a slow pixel shift in the live version     | Yes                    | Yes             |
 
 ## Quick install (prebuilt)
 
@@ -19,8 +20,8 @@ Download from [GitHub Releases](https://github.com/saanuregh/wallpapers/releases
 - **Windows ([Lively Wallpaper](https://github.com/lively-community/lively)):** download
   `<name>-lively.zip` and drag it into the Lively window. Right-click → **Customise** for theme,
   dot size, speed, and coat settings.
-- **Linux (live video loop on Wayland):** download `<name>-video-<res>-<fps>fps.zip` (contains both
-  dark and light `.mp4` + `.png`) and run with [`mpvpaper`](https://github.com/GhostNaN/mpvpaper):
+- **Linux (live video loop on Wayland):** download `<name>-video-<res>-<fps>fps.zip` (contains
+  each mode's `.mp4` + `.png`) and run with [`mpvpaper`](https://github.com/GhostNaN/mpvpaper):
 
   ```sh
   mpvpaper -o "no-audio loop-file=inf" '*' dot-field-kitty-dark-3840x2160-60fps.mp4
@@ -59,7 +60,8 @@ bun tools/wallpapers.js test
 ## Layout
 
 - `wallpapers/<name>/` — self-contained wallpapers auto-discovered via `wallpaper.json`.
-- `shared/web/` — shared browser WebGL dot-field shader (`field.js`) and colour helpers (`colour.js`).
+- `shared/web/` — shared browser WebGL dot-field shader (`field.js`), live runner
+  (`runner.js`), and colour helpers (`colour.js`).
 - `tools/` — zero-dependency Bun CLI (`wallpapers.js`), web recorder (`record-web.js`), and ZIP/PNG/WebView helpers (`lib/`).
 - `nix/` & `flake.nix` — optional Nix flake integration.
 
@@ -79,6 +81,8 @@ pkgs.mkDotFieldWallpaper {
 ```sh
 nix build .#dot-field                  # dark & light 4K stills + 15fps loops (offline, no Chromium)
 nix build .#dot-field-lively           # dot-field-lively.zip
+nix build .#dot-field-oled             # true-black 4K still + 15fps loop (offline, no Chromium)
+nix build .#dot-field-oled-lively      # dot-field-oled-lively.zip
 nix build .#dot-field-kitty-lively     # dot-field-kitty-lively.zip
 nix run . -- list                      # run the unified Bun CLI
 nix develop .#render                   # shell with bun, ffmpeg, and chromium

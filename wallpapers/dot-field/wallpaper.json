@@ -4,7 +4,7 @@
   "engine": "script",
   "script": "render.js",
   "lively": {
-    "shared": ["colour.js", "field.js"],
+    "shared": ["colour.js", "field.js", "runner.js"],
     "files": [
       "LivelyInfo.json",
       "LivelyProperties.json",

@@ -35,13 +35,22 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           lively = import ./nix/lively.nix { inherit pkgs; };
-          dot-field = (import ./nix/dot-field.nix { inherit pkgs; }).package;
+          dotField = import ./nix/dot-field.nix { inherit pkgs; };
+          dot-field = dotField.package;
+          dot-field-oled = dotField.oledPackage;
           dot-field-lively = lively.mk "dot-field";
+          dot-field-oled-lively = lively.mk "dot-field-oled";
           dot-field-kitty-lively = lively.mk "dot-field-kitty";
         in
         {
           default = dot-field-kitty-lively;
-          inherit dot-field dot-field-lively dot-field-kitty-lively;
+          inherit
+            dot-field
+            dot-field-lively
+            dot-field-kitty-lively
+            dot-field-oled
+            dot-field-oled-lively
+            ;
           dot-field-kitty = dot-field-kitty-lively;
         }
       );

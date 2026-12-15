@@ -8,7 +8,7 @@ const Field = (() => {
   const CLOUDS = `
     precision highp float;
     uniform vec2 grid;
-    uniform float time, time_period, shimmer, shimmer_seconds, magic, ribbon_strength;
+    uniform float time, time_period, shimmer, shimmer_seconds, magic, ribbon_strength, thin;
     uniform vec3 ground, hueA, hueB, star_colour, ribbon_colour, ribbon_colour_b;
     // Clouds are this many times wider than tall.
     const float STRETCH = 2.2;
@@ -62,7 +62,7 @@ const Field = (() => {
       float detail = noise(vec3(p * 18.0 + 3.0, time + 90.0))
         + 0.66 * noise(vec3(p * 36.0 + 5.0, time + 120.0));
       float clouds = pow(clamp(0.5 + 0.36 * (4.6 * broad + 0.45 * 3.0 * detail), 0.0, 1.0), 1.5);
-      float density = clamp(clouds * mix(1.0, 0.85, screen.y) + 0.2 * grain(cell), 0.0, 1.0);
+      float density = clamp(clouds * mix(1.0, 0.85, screen.y) - thin + 0.2 * grain(cell), 0.0, 1.0);
       float tint = clamp(0.5 + 2.4 * noise(vec3(p * 1.5 + 40.0, time + 200.0)), 0.0, 1.0);
       vec3 hue = mix(hueA, hueB, tint);
 
@@ -81,7 +81,10 @@ const Field = (() => {
       hue = mix(hue, mix(ribbon_colour, ribbon_colour_b, drift), min(1.0, 1.3 * ribbon));
 
       float threshold = bayer8(cell) + 1.0 / 128.0;
-      float lit = smoothstep(threshold - 0.012, threshold + 0.012, density);
+      float fade_start = threshold - 0.012;
+      // The lowest threshold starts below zero, which leaves its dots faintly lit in a clear sky.
+      if (thin > 0.0) fade_start = max(fade_start, 0.0);
+      float lit = smoothstep(fade_start, threshold + 0.012, density);
       vec3 dot_colour = mix(ground, hue, 0.7 + 0.3 * density);
 
       // A star at its brightest also lights the four dots round it, as a glint.
@@ -94,12 +97,12 @@ const Field = (() => {
 
   const DOTS = `
     precision highp float;
-    uniform vec2 resolution, grid;
+    uniform vec2 resolution, grid, shift;
     uniform float cell, dot_size, kitty_dot_size;
     uniform vec3 ground;
     uniform sampler2D clouds, kitty;
     void main() {
-      vec2 pixel = vec2(gl_FragCoord.x - 0.5, resolution.y - gl_FragCoord.y - 0.5);
+      vec2 pixel = vec2(gl_FragCoord.x - 0.5, resolution.y - gl_FragCoord.y - 0.5) + shift;
       vec2 index = floor(pixel / cell);
       vec2 inside = pixel - index * cell;
       vec3 colour = ground;
@@ -156,6 +159,16 @@ const Field = (() => {
     return { cols, rows, cell, dot };
   }
 
+  // Where an OLED wallpaper moves the image in a given minute, to spread wear: one pixel a minute, back
+  // and forth across `size` pixels, and one pixel down or up at each turn.
+  function pixelShift(minute, size) {
+    const sweep = (n) => {
+      const place = n % (2 * size);
+      return place < size ? place : 2 * size - 1 - place;
+    };
+    return [sweep(minute), sweep(Math.floor(minute / size))];
+  }
+
   function create(canvas, options = {}) {
     const gl = canvas.getContext("webgl", {
       alpha: false,
@@ -178,10 +191,12 @@ const Field = (() => {
       "ribbon_colour",
       "ribbon_colour_b",
       "ribbon_strength",
+      "thin",
     ]);
     const dotPass = program(gl, DOTS, [
       "resolution",
       "grid",
+      "shift",
       "cell",
       "dot_size",
       "kitty_dot_size",
@@ -235,6 +250,9 @@ const Field = (() => {
     // The clouds repeat exactly every `clock.period` units of `clock.time`. `clock.shimmer` runs
     // from 0 to 1 every `clock.shimmerSeconds` and drives the stars; `magic` is 1 with the stars
     // and ribbons and 0 without. `kittyCanvas` is optional (omit for pure dot-field wallpapers).
+    // `renderOptions.shift` moves the image left and up by that many pixels; the layout needs spare
+    // columns and rows to fill the edges it uncovers. `renderOptions.thin` (0 to 1) thins the clouds
+    // and leaves the sky between them completely clear.
     function render(clock, magic, colours, kittyCanvas = null, renderOptions = {}) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, cloudTarget);
       gl.viewport(0, 0, layout.cols, layout.rows);
@@ -249,6 +267,7 @@ const Field = (() => {
       gl.uniform3fv(cloudPass.uniforms.ribbon_colour, colours.ribbon || colours.ground);
       gl.uniform3fv(cloudPass.uniforms.ribbon_colour_b, colours.ribbonB || colours.ground);
       gl.uniform1f(cloudPass.uniforms.ribbon_strength, colours.ribbonStrength || 0);
+      gl.uniform1f(cloudPass.uniforms.thin, renderOptions.thin || 0);
       gl.uniform3fv(cloudPass.uniforms.ground, colours.ground);
       gl.uniform3fv(cloudPass.uniforms.hueA, colours.hueA);
       gl.uniform3fv(cloudPass.uniforms.hueB, colours.hueB);
@@ -273,6 +292,7 @@ const Field = (() => {
       gl.useProgram(dotPass.linked);
       gl.uniform2f(dotPass.uniforms.resolution, canvas.width, canvas.height);
       gl.uniform2f(dotPass.uniforms.grid, layout.cols, layout.rows);
+      gl.uniform2fv(dotPass.uniforms.shift, renderOptions.shift || [0, 0]);
       gl.uniform1f(dotPass.uniforms.cell, layout.cell);
       gl.uniform1f(dotPass.uniforms.dot_size, layout.dot);
       gl.uniform1f(
@@ -309,5 +329,5 @@ const Field = (() => {
     return { resize, render, readCloudCells };
   }
 
-  return { create, computeLayout };
+  return { create, computeLayout, pixelShift };
 })();

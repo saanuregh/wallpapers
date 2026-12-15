@@ -2,21 +2,20 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { REPO_ROOT, listWallpapers, runCli } from "../wallpapers.js";
+import { REPO_ROOT, listWallpapers, runCli, selectForMode } from "../wallpapers.js";
 
 describe("tools/wallpapers.js CLI", () => {
-  test("discovers both dot-field and dot-field-kitty manifests", () => {
+  test("discovers every wallpaper manifest", () => {
     const items = listWallpapers(REPO_ROOT);
-    expect(items.map((w) => w.name)).toEqual(["dot-field", "dot-field-kitty"]);
-    expect(items[0].engine).toBe("script");
-    expect(items[1].engine).toBe("web");
+    expect(items.map((w) => w.name)).toEqual(["dot-field", "dot-field-kitty", "dot-field-oled"]);
+    expect(items.map((w) => w.engine)).toEqual(["script", "web", "script"]);
   });
 
   test("builds deterministic Lively zips for all wallpapers", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wp-cli-lively-"));
     try {
       await runCli(["lively", "all", "-o", tmp]);
-      for (const name of ["dot-field", "dot-field-kitty"]) {
+      for (const name of ["dot-field", "dot-field-kitty", "dot-field-oled"]) {
         const zipPath = path.join(tmp, `${name}-lively.zip`);
         expect(fs.existsSync(zipPath)).toBe(true);
         const unzip = Bun.which("unzip");
@@ -62,6 +61,15 @@ describe("tools/wallpapers.js CLI", () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  test("picks only the wallpapers that have the requested mode", () => {
+    const all = listWallpapers(REPO_ROOT);
+    const names = (target, mode) => selectForMode(all, target, mode).map((w) => w.name);
+    expect(names("all", "light")).toEqual(["dot-field", "dot-field-kitty"]);
+    expect(names("all", "all")).toEqual(["dot-field", "dot-field-kitty", "dot-field-oled"]);
+    expect(() => names("dot-field-oled", "light")).toThrow(/unknown mode/i);
+    expect(() => names("all", "sepia")).toThrow(/unknown mode/i);
   });
 
   test("rejects unknown commands, wallpapers, presets, and invalid CLI flags without creating outDir", async () => {

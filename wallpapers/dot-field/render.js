@@ -106,6 +106,8 @@ export class DotFieldRenderer {
     this.border = parseRgb(palette.border);
     this.hueA = parseRgb(palette.hues[0]);
     this.hueB = parseRgb(palette.hues[1]);
+    // How much to thin the clouds (0 to 1), as in shared/web/field.js.
+    this.thin = options.thin ?? 0;
 
     // Precompute static per-cell dither thresholds, grain, and vertical fade.
     this.bayer = new Float32Array(this.count);
@@ -202,7 +204,7 @@ export class DotFieldRenderer {
     const tB0 = this.tintB[iz0];
     const tA1 = this.tintA[iz1];
     const tB1 = this.tintB[iz1];
-    const { bayer, grain: grainArr, fade: fadeArr, count } = this;
+    const { bayer, grain: grainArr, fade: fadeArr, count, thin } = this;
     const [gr, gg, gb] = this.ground;
     const [aR, aG, aB] = this.hueA;
     const [bR, bG, bB] = this.hueB;
@@ -215,10 +217,11 @@ export class DotFieldRenderer {
       const c0 = cA0[i] + cB0[i] * fz;
       const c1 = cA1[i] + cB1[i] * fz1;
       const clouds = Math.pow(clamp(0.5 + 0.36 * (c0 + (c1 - c0) * uz), 0, 1), 1.5);
-      const density = clamp(clouds * fadeArr[i] + grainArr[i], 0, 1);
+      const density = clamp(clouds * fadeArr[i] - thin + grainArr[i], 0, 1);
 
       const th = bayer[i];
-      const lit = smoothstep(th - 0.012, th + 0.012, density);
+      const fadeStart = thin > 0 ? Math.max(th - 0.012, 0) : th - 0.012;
+      const lit = smoothstep(fadeStart, th + 0.012, density);
       if (lit === 0) {
         out[k++] = gr;
         out[k++] = gg;
@@ -345,10 +348,20 @@ export async function renderDotField({
   cell = null,
   dot = null,
   encoder = "libx264",
+  crf,
+  thin = 0,
   stillOnly = false,
 }) {
   fs.mkdirSync(outDir, { recursive: true });
-  const renderer = new DotFieldRenderer(palette, { width, height, fps, duration, cell, dot });
+  const renderer = new DotFieldRenderer(palette, {
+    width,
+    height,
+    fps,
+    duration,
+    cell,
+    dot,
+    thin,
+  });
 
   // Verify exact loop seam before rendering.
   const first = renderer.renderGridFrame(0);
@@ -402,7 +415,7 @@ export async function renderDotField({
         maskPath,
         "-filter_complex",
         filter,
-        ...encodeArgsForEncoder(encoder),
+        ...encodeArgsForEncoder(encoder, crf),
         "-pix_fmt",
         "yuv420p",
         "-movflags",

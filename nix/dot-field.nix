@@ -10,6 +10,7 @@ let
       (root + "/tools/lib/png.js")
       (root + "/wallpapers/dot-field/noise.js")
       (root + "/wallpapers/dot-field/render.js")
+      (root + "/wallpapers/dot-field-oled/render.js")
     ];
   };
 
@@ -62,5 +63,20 @@ in
         bun ${src}/wallpapers/dot-field/render.js work-light --preset light
         mv work-light/still.png $out/wallpaper-light.png
         mv work-light/loop.mp4 $out/loop-light.mp4
+      '';
+
+  oledPackage =
+    pkgs.runCommand "dot-field-oled-wallpaper"
+      {
+        nativeBuildInputs = [
+          pkgs.bun
+          pkgs.ffmpeg-headless
+        ];
+      }
+      ''
+        mkdir -p $out
+        bun -e 'import { render } from "${src}/wallpapers/dot-field-oled/render.js"; await render({ outDir: "work" });'
+        mv work/still.png $out/wallpaper-dark.png
+        mv work/loop.mp4 $out/loop-dark.mp4
       '';
 }

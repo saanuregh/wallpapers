@@ -1,8 +1,8 @@
 // Shared ffmpeg streaming encoder and ffprobe frame-count verification helpers.
 
-export function encodeArgsForEncoder(encoder) {
+export function encodeArgsForEncoder(encoder, crf = 18) {
   if (encoder === "libx264") {
-    return ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-tune", "animation"];
+    return ["-c:v", "libx264", "-preset", "medium", "-crf", String(crf), "-tune", "animation"];
   }
   return ["-c:v", encoder];
 }

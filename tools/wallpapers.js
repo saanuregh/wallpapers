@@ -47,6 +47,16 @@ function selectModes(manifest, modeArg) {
   return [modeArg];
 }
 
+// For "all", leaves out wallpapers that lack the requested mode, unless none has it.
+export function selectForMode(all, target, modeArg) {
+  const selected = selectWallpapers(all, target);
+  const matching = selected.filter(
+    (w) => !modeArg || modeArg === "all" || w.modes.includes(modeArg),
+  );
+  if (matching.length === 0) selectModes(selected[0], modeArg);
+  return matching;
+}
+
 function parseSize(manifest, sizeArg) {
   if (!sizeArg || sizeArg === "all") return manifest.stills;
   const named = manifest.stills.find((s) => s.name === sizeArg);
@@ -267,7 +277,7 @@ export async function runCli(argv) {
   }
 
   if (command === "still" || command === "all") {
-    for (const w of selected) {
+    for (const w of selectForMode(all, target, opts.mode)) {
       const modes = selectModes(w, opts.mode);
       const sizes = parseSize(w, opts.size);
       const zipEntries = [];
@@ -305,7 +315,7 @@ export async function runCli(argv) {
   }
 
   if (command === "video" || command === "all") {
-    for (const w of selected) {
+    for (const w of selectForMode(all, target, opts.mode)) {
       const modes = selectModes(w, opts.mode);
       const presets = selectVideoPresets(w, opts);
       for (const preset of presets) {

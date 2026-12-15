@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dot Field OLED</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000000; cursor: default; }
+  /* Display scaling can stretch the canvas by part of a pixel; smoothing would then smear dots into
+     the black gaps. */
+  canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<script src="../../shared/web/colour.js"></script>
+<script src="../../shared/web/field.js"></script>
+<script src="../../shared/web/runner.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
