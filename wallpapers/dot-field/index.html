@@ -5,7 +5,8 @@
 <title>Dot Field</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #18181f; cursor: default; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  /* Display scaling can stretch the canvas by part of a pixel; smoothing would then blur the dots. */
+  canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
 </style>
 </head>
 <body>
