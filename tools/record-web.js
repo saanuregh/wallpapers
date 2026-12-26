@@ -57,7 +57,8 @@ export function expandGridToRgb24(
   return out;
 }
 
-function startWallpaperServer({ repoRoot, entryRelPath, seed, onFrame }) {
+// Serves the repository to a recorder's browser. `seed` makes the entry page's Math.random repeatable.
+export function startWallpaperServer({ repoRoot, entryRelPath, seed, onFrame }) {
   const resolvedRoot = path.resolve(repoRoot);
   const entryUrlPath = `/${entryRelPath.replace(/\\/g, "/")}`;
 
@@ -153,7 +154,9 @@ export async function recordWebWallpaper({
 
   try {
     view = await openView({ width, height, url });
-    const applySettings = buildSettingsScript(modeSettings);
+    // The kitty's butterflies would not be back where they started when the clip loops. They go through
+    // the page's settings, because a late resize event puts those back over anything set on the world.
+    const applySettings = buildSettingsScript({ ...modeSettings, butterflies: false });
     const warmupFrames = Math.max(1, Math.round(warmupSeconds * fps));
     const useGridFastPath = Boolean(
       web.gridExport &&
@@ -170,7 +173,6 @@ export async function recordWebWallpaper({
       ${applySettings}
       if (window.wallpaper && window.wallpaper.world) {
         const w = wallpaper.world;
-        if (w.options) w.options.butterflies = false;
         ${goHomeExpr}
         for (let i = 0; i < ${warmupFrames}; i++) {
           wallpaper.step(${1 / fps}, { simulateOnly: true });

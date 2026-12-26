@@ -4,12 +4,14 @@
 //   bun wallpapers/dot-field-kitty/tools/record-preview.js FRAMES_DIR SECONDS FPS
 import fs from "node:fs";
 import path from "node:path";
+import { startWallpaperServer } from "../../../tools/record-web.js";
 import { closeAllViews, openView } from "../../../tools/lib/webview.js";
+import manifest from "../wallpaper.json";
 import loadModule from "./load.js";
 
 const { ROOT } = loadModule;
 const CLIP_SIZE = { width: 800, height: 450 };
-const SETTINGS = { dotGrid: 19, kittySize: 150, floorHeight: 10 };
+const SETTINGS = { dotGrid: 19, kittySize: 150, floorHeight: 10, butterflies: false };
 const SEAT = 0.3;
 const BALL_PLACE = 0.6;
 const RETURN_SECONDS = 4.5;
@@ -37,7 +39,6 @@ async function record(view) {
   await view.evaluate(`(() => {
     ${apply}
     const world = wallpaper.world;
-    world.options.butterflies = false;
     ${goHome};
     for (let i = 0; i < ${frames}; i++) wallpaper.step(${1 / fps}, { simulateOnly: true });
     wallpaper.loopBackground(${clipSeconds});
@@ -78,11 +79,14 @@ async function record(view) {
   if (!check.ok) throw new Error("the clip does not loop: its end does not match its start");
 }
 
-const url = `${Bun.pathToFileURL(path.join(ROOT, "index.html")).href}?manual`;
-const view = await openView({ ...CLIP_SIZE, url });
+const repoRoot = path.resolve(ROOT, "../..");
+const entryRelPath = path.relative(repoRoot, path.join(ROOT, "index.html"));
+const server = startWallpaperServer({ repoRoot, entryRelPath, seed: manifest.web.seed });
 try {
+  const url = `http://127.0.0.1:${server.port}/${entryRelPath}?manual`;
+  const view = await openView({ ...CLIP_SIZE, url });
   await record(view);
 } finally {
-  view.close();
   closeAllViews();
+  server.stop(true);
 }

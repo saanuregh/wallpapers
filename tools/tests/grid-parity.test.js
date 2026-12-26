@@ -92,6 +92,47 @@ describe("tools/record-web.js", () => {
   );
 
   test.skipIf(!HAS_WEBVIEW)(
+    "records the same video when the browser's resize event arrives late",
+    async () => {
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wp-kitty-resize-"));
+      const wallpaperDir = path.join(tmp, "wallpapers", "dot-field-kitty");
+      const record = async (name) => {
+        const { videoPath } = await recordWebWallpaper({
+          wallpaperDir,
+          repoRoot: tmp,
+          outDir: path.join(tmp, name),
+          mode: "light",
+          width: 640,
+          height: 360,
+          fps: 15,
+          duration: 6,
+          encoder: "ffv1",
+        });
+        return Bun.hash(fs.readFileSync(videoPath));
+      };
+      try {
+        fs.cpSync(path.join(REPO_ROOT, "shared"), path.join(tmp, "shared"), { recursive: true });
+        fs.cpSync(KITTY_DIR, wallpaperDir, { recursive: true });
+        const onTime = await record("on-time");
+        // loopBackground is the recorder's last call before the first frame.
+        fs.appendFileSync(
+          path.join(wallpaperDir, "js", "main.js"),
+          `
+          const { loopBackground } = window.wallpaper;
+          window.wallpaper.loopBackground = (seconds) => {
+            loopBackground(seconds);
+            window.dispatchEvent(new Event("resize"));
+          };`,
+        );
+        expect(await record("late")).toBe(onTime);
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
+
+  test.skipIf(!HAS_WEBVIEW)(
     "grid export matches the full render in every scene of a wallpaper with its own background",
     async () => {
       const modes = JSON.parse(
