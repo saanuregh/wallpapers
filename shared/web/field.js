@@ -23,7 +23,10 @@ const Field = (() => {
       return fract((p.xxy + p.yxx) * p.zyx) * 2.0 - 1.0;
     }
     float noise(vec3 p) {
-      vec3 i = floor(p), f = fract(p);
+      vec3 i = floor(p);
+      // Not fract(p): drivers may shorten fract(x + 11.0) to fract(x), which no longer matches floor(p)
+      // where x is a hair below zero, and draws a seam there.
+      vec3 f = p - i;
       vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
       vec2 o = vec2(0.0, 1.0);
       return mix(

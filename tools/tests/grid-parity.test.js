@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { resolveChromePath } from "../lib/webview.js";
-import { expandGridToRgb24, recordWebWallpaper, verifyGridParity } from "../record-web.js";
+import { openView, resolveChromePath } from "../lib/webview.js";
+import {
+  expandGridToRgb24,
+  recordWebWallpaper,
+  startWallpaperServer,
+  verifyGridParity,
+} from "../record-web.js";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "../..");
 const KITTY_DIR = path.join(REPO_ROOT, "wallpapers", "dot-field-kitty");
@@ -144,6 +149,52 @@ describe("tools/record-web.js", () => {
           mode,
         });
         expect(parity.maxAbsDiff).toBeLessThanOrEqual(2);
+      }
+    },
+    30_000,
+  );
+});
+
+describe("shared/web/field.js", () => {
+  // SwiftShader never had this fault, so the test needs lavapipe (as on CI) or a real GPU to catch it.
+  test.skipIf(!HAS_WEBVIEW)(
+    "noise has no seam where a position a hair below zero is moved by a whole number",
+    async () => {
+      const entryRelPath = "wallpapers/dot-field-orca/index.html";
+      const server = startWallpaperServer({ repoRoot: REPO_ROOT, entryRelPath, seed: null });
+      let view = null;
+      try {
+        const url = `http://127.0.0.1:${server.port}/${entryRelPath}?manual`;
+        view = await openView({ width: 64, height: 64, url });
+        // Each column steps to just below zero along x, y or z, from another place. Each row makes the
+        // step smaller, like the push of a splash's fading ring.
+        const largestStep = await view.evaluate(`(() => {
+          const canvas = document.createElement("canvas");
+          const shader = \`
+            void main() {
+              vec2 cell = floor(gl_FragCoord.xy);
+              float along = mod(cell.x, 3.0);
+              vec3 axis = along < 1.0 ? vec3(1, 0, 0) : along < 2.0 ? vec3(0, 1, 0) : vec3(0, 0, 1);
+              vec3 on = (1.0 - axis) * (vec3(0.37, 0.41, 0.43) * cell.x + 0.2);
+              float tiny = exp(-time * (16.0 + 2.0 * cell.y));
+              float seam = abs(noise(on - axis * tiny + 11.0) - noise(on + 11.0));
+              gl_FragColor = vec4(vec3(seam), 1.0);
+            }\`;
+          const field = Field.create(canvas, { background: { shader, uniforms: [] } });
+          const [cols, rows] = [24, 48];
+          field.resize({ cols, rows, cell: 1, dot: 1 });
+          const black = [0, 0, 0];
+          const clock = { time: 1, period: 5, shimmer: 0, shimmerSeconds: 1 };
+          field.render(clock, 0, { ground: black, hueA: black, hueB: black }, null, { gridOnly: true });
+          const gl = canvas.getContext("webgl");
+          const pixels = new Uint8Array(cols * rows * 4);
+          gl.readPixels(0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+          return Math.max(...pixels.filter((_, i) => i % 4 === 0));
+        })()`);
+        expect(largestStep).toBe(0);
+      } finally {
+        view?.close();
+        server.stop(true);
       }
     },
     30_000,
