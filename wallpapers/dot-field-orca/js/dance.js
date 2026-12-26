@@ -20,7 +20,8 @@ const Dance = (() => {
   const clamp = (value) => Math.min(1, Math.max(0, value));
 
   // Clockwise round the moon between two times, at `angle` when the loop starts.
-  function circle(radius, angle, from, to, count) {
+  function circle(radius, angle, from, to) {
+    const count = 7;
     const points = [];
     for (let i = 0; i <= count; i++) {
       const time = from + ((to - from) * i) / count;
@@ -38,7 +39,7 @@ const Dance = (() => {
     calf: false,
     path: Swim.path(
       inOrder([
-        ...circle(0.32, 0.12, -11.6, 3.4, 7),
+        ...circle(0.32, 0.12, -11.6, 3.4),
         at(5.6, 0.25, -0.31),
         at(8.6, -0.03, -0.24),
         at(12, -0.34, -0.23),
@@ -101,7 +102,7 @@ const Dance = (() => {
     calf: true,
     path: Swim.path(
       inOrder([
-        ...circle(0.25, Math.PI + 0.3, -12.5, 0.5, 7),
+        ...circle(0.25, Math.PI + 0.3, -12.5, 0.5),
         at(2.6, 0.27, 0.24),
         at(4.6, 0.52, 0.17),
         at(6.6, 0.56, -0.04),
@@ -211,6 +212,10 @@ const Dance = (() => {
     };
   }
 
+  // The place on its path that is this share of an orca's length behind its nose.
+  const behindNose = (orca, time, share) =>
+    orca.path.along(orca.path.distance(time) - orca.size * share);
+
   // Where an orca breaks the surface: as it leaves the water, falls back into it or slaps it. `dx` and
   // `dy` are the way it was going, `long` and `wide` how far the foam spreads along and across that way, and
   // `strength` is 1 for the hardest splash.
@@ -223,7 +228,7 @@ const Dance = (() => {
     const heavy = orca.calf ? 0.62 : 1;
     const found = orca.slaps.map((time) => splash(time, 0.97, 0.75, 0.2, 0.32));
     const step = 1 / 60;
-    const above = (time) => orca.path.along(orca.path.distance(time) - orca.size * 0.3)[2] > 0;
+    const above = (time) => behindNose(orca, time, 0.3)[2] > 0;
     for (let time = 0; time < LOOP; time += step) {
       if (above(time) === above(time + step)) continue;
       found.push(
@@ -235,5 +240,14 @@ const Dance = (() => {
     return found;
   }
 
-  return { LOOP, OPENING, MOON, orcas, splashes: orcas.flatMap(splashesOf), pose, since };
+  return {
+    LOOP,
+    OPENING,
+    MOON,
+    orcas,
+    splashes: orcas.flatMap(splashesOf),
+    pose,
+    since,
+    behindNose,
+  };
 })();

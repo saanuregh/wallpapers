@@ -101,10 +101,8 @@ const Orca = (() => {
       Math.min(SKIN_LONG - 1, Math.floor(s * SKIN_LONG)) * SKIN_ROUND +
         Math.min(SKIN_ROUND - 1, Math.floor(Math.abs(round) * SKIN_ROUND))
     ];
-  // Under the flukes it is white inside a dark edge.
-  const flukeSkin = (span, side) => (side < 0 && span < 0.72 ? WHITE : BODY);
 
-  const { blend, cross, unit } = Swim;
+  const { blend, cross, scale, unit } = Swim;
   const sum = (place, ...parts) =>
     parts.reduce((total, [amount, way]) => blend(1, total, amount, way), place);
 
@@ -145,8 +143,14 @@ const Orca = (() => {
       for (let col = 0; col < cols; col++) {
         const i = row * cols + col;
         const [spot, out, u, v] = across(col / (cols - 1));
-        place.set(spot, 3 * i);
-        [nx[i], ny[i], nz[i], mesh.u[i], mesh.v[i]] = [out[0], out[1], out[2], u, v];
+        place[3 * i] = spot[0];
+        place[3 * i + 1] = spot[1];
+        place[3 * i + 2] = spot[2];
+        nx[i] = out[0];
+        ny[i] = out[1];
+        nz[i] = out[2];
+        mesh.u[i] = u;
+        mesh.v[i] = v;
       }
     }
     // Which way each corner faces follows from its neighbours, on the outward side.
@@ -180,7 +184,8 @@ const Orca = (() => {
   // An orca in the pose of this moment, as its surfaces with which colour is where on each.
   function model(body) {
     const frame = framer(body);
-    const { size, orca, scull, quick, turning } = body;
+    const { orca, scull, quick, turning } = body;
+    const { size } = orca;
     const plump = orca.calf ? 1.1 : 1;
     const { trunk, fins } = kept.get(orca);
 
@@ -208,7 +213,7 @@ const Orca = (() => {
       const face = cross(span, forward);
       for (const side of [1, -1]) {
         const mesh = fins[parts.length - 1];
-        const outward = blend(side, face, 0, face);
+        const outward = scale(side, face);
         shape(mesh, false, (row) => {
           const front = between(outline, row, 1);
           const back = between(outline, row, 2);
@@ -235,11 +240,7 @@ const Orca = (() => {
       // reaches out further.
       const sweep = 0.42 + 0.55 * quick + 0.3 * Math.tanh(side * turning);
       const droop = 0.5 + 0.16 * Math.sin(scull + side * 0.5) - 0.2 * quick;
-      const out = sum(
-        [0, 0, 0],
-        [side * Math.cos(droop), chest.right],
-        [-Math.sin(droop), chest.up],
-      );
+      const out = blend(side * Math.cos(droop), chest.right, -Math.sin(droop), chest.up);
       const span = blend(Math.cos(sweep), out, -Math.sin(sweep), chest.forward);
       const forward = blend(Math.cos(sweep), chest.forward, Math.sin(sweep), out);
       const root = sum(
@@ -262,10 +263,11 @@ const Orca = (() => {
     );
     const tail = frame(1);
     for (const side of [1, -1]) {
-      const span = blend(side, tail.right, 0, tail.right);
-      // cross(span, forward) points down on one side and up on the other.
+      const span = scale(side, tail.right);
+      // Underneath it is white inside a dark edge. cross(span, forward) points down on one side and up
+      // on the other.
       fin(FLUKE, tail.place, span, tail.forward, 0.155, 0.012, (u, face) =>
-        flukeSkin(u, side * face),
+        side * face < 0 && u < 0.72 ? WHITE : BODY,
       );
     }
     return { orca, parts, pivot: body.points[12] };

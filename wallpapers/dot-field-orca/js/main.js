@@ -5,6 +5,8 @@
   // everything shrinks to fit.
   const FULL_WIDTH = 1.72;
   const DOT_FILL = 0.8;
+  // How many whole steps the sea's noise moves on in one dance. It must be whole for the sea to loop.
+  const NOISE_PERIOD = 5;
 
   const settings = { scene: 0, dotGrid: 10, speed: 100, frameRate: 0 };
 
@@ -94,8 +96,12 @@
     Sparkle.drawBreaths(ctx, view, time, scene);
 
     const phase = time / Dance.LOOP;
-    const period = Math.round(Runner.CLOUD_RATE * Dance.LOOP);
-    const clock = { time: phase * period, period, shimmer: phase, shimmerSeconds: Dance.LOOP };
+    const clock = {
+      time: phase * NOISE_PERIOD,
+      period: NOISE_PERIOD,
+      shimmer: phase,
+      shimmerSeconds: Dance.LOOP,
+    };
     field.render(clock, 1, colours, layer, {
       ...options,
       setUniforms: (gl, uniforms) =>

@@ -140,7 +140,10 @@ const Raster = (() => {
         for (let x = 0; x < wide; x++) {
           const spot = y * wide + x;
           let covered = 0;
-          let [r, g, b, a] = [0, 0, 0, 0];
+          let r = 0;
+          let g = 0;
+          let b = 0;
+          let a = 0;
           for (let j = 0; j < fine; j++) {
             const start = ((y0 + y) * fine + j) * cols * fine + (x0 + x) * fine;
             for (let at = start; at < start + fine; at++) {

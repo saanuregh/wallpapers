@@ -219,9 +219,7 @@ const Sea = (() => {
     const middle = [0, 0, 0];
     const parts = [-1, -0.6, -0.2, 0.2, 0.6, 1];
     for (const part of parts) {
-      const spot = orca.path.along(
-        orca.path.distance(time - age + part * reach) - 0.98 * orca.size,
-      );
+      const spot = Dance.behindNose(orca, time - age + part * reach, 0.98);
       spot.forEach((value, k) => (middle[k] += value / parts.length));
     }
     const [x, y] = view.turn(middle[0], middle[1]);

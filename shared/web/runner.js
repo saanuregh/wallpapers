@@ -120,5 +120,5 @@ const Runner = (() => {
     }
   }
 
-  return { CLOUD_RATE, isManual, fitScreen, play, start };
+  return { isManual, fitScreen, play, start };
 })();

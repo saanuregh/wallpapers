@@ -1,7 +1,7 @@
 "use strict";
-// The dot field. Two WebGL passes: the background (clouds by default) is computed once per dot into a small texture, then
-// the screen pass draws one square dot per cell, coloured from that texture with the kitty layer
-// (a 2D canvas, one pixel per dot) blended on top.
+// The dot field. Two WebGL passes: the background (clouds by default) is computed once per dot into
+// a small texture, then the screen pass draws one square dot per cell, coloured from that texture
+// with the kitty layer (a 2D canvas, one pixel per dot) blended on top.
 const Field = (() => {
   const VERTEX = "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0.0, 1.0); }";
 
@@ -125,6 +125,8 @@ const Field = (() => {
       gl_FragColor = vec4(colour, 1.0);
     }`;
 
+  const CLOUD_UNIFORMS = ["magic", "ribbon_colour", "ribbon_colour_b", "ribbon_strength", "thin"];
+
   function compile(gl, type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -188,7 +190,7 @@ const Field = (() => {
       preserveDrawingBuffer: Boolean(options.preserveDrawingBuffer),
     });
     if (!gl) throw new Error("WebGL is not available");
-    const background = options.background || { shader: CLOUDS, uniforms: [] };
+    const background = options.background || { shader: CLOUDS, uniforms: CLOUD_UNIFORMS };
     const cloudPass = program(gl, BACKGROUND_HELPERS + background.shader, [
       ...background.uniforms,
       "grid",
@@ -196,15 +198,10 @@ const Field = (() => {
       "time_period",
       "shimmer",
       "shimmer_seconds",
-      "magic",
       "ground",
       "hueA",
       "hueB",
       "star_colour",
-      "ribbon_colour",
-      "ribbon_colour_b",
-      "ribbon_strength",
-      "thin",
     ]);
     const dotPass = program(gl, DOTS, [
       "resolution",
@@ -242,6 +239,9 @@ const Field = (() => {
     let cloudReadBuf = null;
     let cloudFlippedBuf = null;
     let gridPacket = new Uint8Array(4);
+
+    const kittyDotSize = ({ kittyDotFill }) =>
+      kittyDotFill ? Math.round(layout.cell * kittyDotFill) : layout.dot;
 
     function resize(next) {
       layout = next;
@@ -310,10 +310,7 @@ const Field = (() => {
       gl.uniform2fv(dotPass.uniforms.shift, renderOptions.shift || [0, 0]);
       gl.uniform1f(dotPass.uniforms.cell, layout.cell);
       gl.uniform1f(dotPass.uniforms.dot_size, layout.dot);
-      gl.uniform1f(
-        dotPass.uniforms.kitty_dot_size,
-        colours.kittyDotFill ? Math.round(layout.cell * colours.kittyDotFill) : layout.dot,
-      );
+      gl.uniform1f(dotPass.uniforms.kitty_dot_size, kittyDotSize(colours));
       gl.uniform3fv(dotPass.uniforms.ground, colours.ground);
       gl.uniform1i(dotPass.uniforms.clouds, 0);
       gl.uniform1i(dotPass.uniforms.kitty, 1);
@@ -365,7 +362,7 @@ const Field = (() => {
         rows: layout.rows,
         cell: layout.cell,
         dotSize: layout.dot,
-        kittyDotSize: Math.round(layout.cell * colours.kittyDotFill),
+        kittyDotSize: kittyDotSize(colours),
         ground: [Math.round(gr), Math.round(gg), Math.round(gb)],
         cells: gridPacket,
       };

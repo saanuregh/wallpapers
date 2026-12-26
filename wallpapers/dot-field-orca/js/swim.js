@@ -18,7 +18,8 @@ const Swim = (() => {
   ];
   // a * p + b * q
   const blend = (a, p, b, q) => [a * p[0] + b * q[0], a * p[1] + b * q[1], a * p[2] + b * q[2]];
-  const unit = (a) => blend(1 / (Math.hypot(...a) || 1), a, 0, a);
+  const scale = (a, p) => [a * p[0], a * p[1], a * p[2]];
+  const unit = (a) => scale(1 / (Math.hypot(...a) || 1), a);
   const wrap = (value, size) => ((value % size) + size) % size;
   const ease = (u) => u * u * (3 - 2 * u);
 
@@ -134,24 +135,23 @@ const Swim = (() => {
       const s = (i + 0.5) / SPINE;
       const level = unit(cross(back, [0, 0, -1]));
       const upright = cross(back, level);
-      const [c, r] = [Math.cos(roll(s)), Math.sin(roll(s))];
+      const rolled = roll(s);
+      const [c, r] = [Math.cos(rolled), Math.sin(rolled)];
       const right = blend(c, level, -r, upright);
       const up = blend(c, upright, r, level);
       const bend = arch(s);
       const way = blend(Math.cos(bend), back, Math.sin(bend), up);
       posed.push(blend(1, posed[i], joint, way));
-      frames.push({ forward: blend(-1, way, 0, way), right, up: cross(way, right) });
+      frames.push({ forward: scale(-1, way), right, up: cross(way, right) });
     }
     const middle = (places) =>
-      blend(
+      scale(
         1 / places.length,
         places.reduce((sum, place) => blend(1, sum, 1, place)),
-        0,
-        [0, 0, 0],
       );
     const shift = blend(1, middle(trail), -1, middle(followed));
-    return { size, points: posed.map((place) => blend(1, place, 1, shift)), frames };
+    return { points: posed.map((place) => blend(1, place, 1, shift)), frames };
   }
 
-  return { blend, cross, unit, wrap, ease, path, spine };
+  return { blend, cross, scale, unit, wrap, ease, path, spine };
 })();

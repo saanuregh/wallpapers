@@ -34,12 +34,12 @@ const Sparkle = (() => {
     const newest = Math.floor(time * SPARKS_PER_SECOND);
     Dance.orcas.forEach((orca, which) => {
       for (let back = 0; back < SPARK_SECONDS * SPARKS_PER_SECOND; back++) {
-        const id = (((newest - back) % total) + total) % total;
+        const id = Swim.wrap(newest - back, total);
         const left = id / SPARKS_PER_SECOND;
         const age = Dance.since(time, left);
         if (age > SPARK_SECONDS) continue;
         const seed = id + which * 10000;
-        const [x, y] = orca.path.along(orca.path.distance(left) - orca.size);
+        const [x, y] = Dance.behindNose(orca, left, 1);
         const angle = TURN * chance(seed, 1);
         const far = orca.size * (0.02 + 0.035 * age) * Math.sqrt(chance(seed, 2));
         const twinkle = 0.55 + 0.45 * Math.sin(TURN * (age * 0.8 + chance(seed, 4)));
@@ -116,7 +116,7 @@ const Sparkle = (() => {
           const lasts = (BREATH_SECONDS - PUFFS * PUFF_EVERY) * (0.6 + 0.4 * chance(i, 7));
           if (age > lasts) continue;
           const seed = i + 100 * which;
-          const [x, y] = orca.path.along(orca.path.distance(start) - orca.size * 0.13);
+          const [x, y] = Dance.behindNose(orca, start, 0.13);
           const angle = TURN * chance(seed, 1);
           const push = orca.size * 0.13 * chance(seed, 2) * (1 - Math.exp(-3 * age));
           const blown = age + 0.25 * age * age;
