@@ -1,6 +1,6 @@
 "use strict";
-// Ties the page together: screen layout, Lively's settings and pause events, pointer input, and
-// the frame loop.
+// Ties the page together: screen layout, Lively's settings, pointer input and the drawing of one
+// frame.
 (() => {
   // The layout is designed on a 4K screen: 216 rows of dots, 10 pixels apart.
   const DESIGN_ROWS = 216;
@@ -32,8 +32,6 @@
     ribbonStrength: 0.4,
   };
   const ON_DARK = { kittyDotFill: 0.8, ribbonStrength: 1 };
-  const LONGEST_STEP = 0.05;
-  const FRAME_RATES = [0, 120, 60, 30];
 
   // The built-in colour themes, in the order of the "Colours" setting; its last choice uses the
   // colour pickers instead.
@@ -60,11 +58,11 @@
     ...THEMES[0],
   };
 
-  const query = new URLSearchParams(location.search);
+  const manual = Runner.isManual();
   const screen = document.getElementById("screen");
-  const field = Field.create(screen, { preserveDrawingBuffer: query.has("manual") });
+  const field = Field.create(screen, { preserveDrawingBuffer: manual });
   const kittyLayer = document.createElement("canvas");
-  const ctx = kittyLayer.getContext("2d", { willReadFrequently: query.has("manual") });
+  const ctx = kittyLayer.getContext("2d", { willReadFrequently: manual });
   let layout = null;
   let world = null;
   let colours = null;
@@ -75,8 +73,6 @@
   let shimmer = 0;
   let shimmerSeconds = SHIMMER_SECONDS;
   let shimmerCycle = 0;
-  let paused = false;
-  let lastFrame = 0;
   let lastPointer = 0;
 
   function applyColours() {
@@ -133,12 +129,7 @@
   }
 
   function applyLayout() {
-    // Recording mode (?manual) pins scale to 1 so pixel dimensions match the requested viewport
-    // even on HiDPI / Retina displays.
-    const scale = query.has("manual") ? 1 : window.devicePixelRatio || 1;
-    screen.width = Math.max(1, Math.round(window.innerWidth * scale));
-    screen.height = Math.max(1, Math.round(window.innerHeight * scale));
-    const grid = Field.computeLayout(screen.width, screen.height, settings.dotGrid);
+    const grid = Runner.fitScreen(screen, settings.dotGrid);
     const unit = (KITTY_DOTS_PER_UNIT * (settings.kittySize / 100) * grid.rows) / DESIGN_ROWS;
     layout = {
       ...grid,
@@ -169,15 +160,6 @@
       (event.clientX * scale) / layout.cell / layout.unit,
       (layout.floorRow - (event.clientY * scale) / layout.cell) / layout.unit,
     ];
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const rate = FRAME_RATES[settings.frameRate] || 0;
-    if (paused || (rate && now - lastFrame < 1000 / rate - 1)) return;
-    const dt = Math.min((now - lastFrame) / 1000, LONGEST_STEP);
-    lastFrame = now;
-    step(dt);
   }
 
   function step(dt, options = {}) {
@@ -238,25 +220,6 @@
     };
   }
 
-  // Lively calls this once per setting at start, then whenever one changes.
-  window.livelyPropertyListener = (name, value) => {
-    if (!(name in settings)) return;
-    settings[name] = value;
-    applyColours();
-    applyLayout();
-  };
-
-  // Lively calls this when it pauses or resumes the wallpaper, for example behind a fullscreen
-  // window.
-  window.livelyWallpaperPlaybackChanged = (data) => {
-    paused = Boolean(JSON.parse(data).IsPaused);
-    lastFrame = performance.now();
-  };
-
-  // A graphics driver reset loses everything drawn so far; starting the page again recovers.
-  screen.addEventListener("webglcontextlost", (event) => event.preventDefault());
-  screen.addEventListener("webglcontextrestored", () => location.reload());
-  window.addEventListener("resize", applyLayout);
   window.addEventListener("mousemove", (event) => {
     const now = performance.now();
     Brain.pointerMoved(world, ...pointerPosition(event), (now - lastPointer) / 1000);
@@ -264,11 +227,10 @@
   });
   window.addEventListener("mousedown", (event) => Brain.clicked(world, ...pointerPosition(event)));
 
-  applyColours();
-  applyLayout();
-  const held = query.get("hold");
+  Runner.play({ screen, settings, applyColours, applyLayout, step });
+  const held = new URLSearchParams(location.search).get("hold");
   if (held && Brain.STATES[held]) Brain.hold(world, held);
-  if (query.has("manual")) {
+  if (manual) {
     // For recording: nothing moves until the recorder calls wallpaper.step(seconds). The recorder
     // directs the scene through `world`, and loopBackground makes the clouds, stars and everything
     // else behind the kitty repeat every `seconds`.
@@ -288,10 +250,5 @@
         shimmer = 0;
       },
     };
-  } else {
-    requestAnimationFrame((now) => {
-      lastFrame = now;
-      requestAnimationFrame(frame);
-    });
   }
 })();

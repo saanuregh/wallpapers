@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const NEEDS_A_PAGE = new Set(["field.js", "magic.js", "main.js"]);
+const NEEDS_A_PAGE = new Set(["field.js", "runner.js", "magic.js", "main.js"]);
 
 function scripts() {
   const page = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");

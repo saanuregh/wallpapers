@@ -36,6 +36,7 @@ const Runner = (() => {
       step(dt);
     }
 
+    // Lively calls this once per setting at start, then whenever one changes.
     window.livelyPropertyListener = (name, value) => {
       if (!(name in settings)) return;
       settings[name] = value;
@@ -43,11 +44,14 @@ const Runner = (() => {
       applyLayout();
     };
 
+    // Lively calls this when it pauses or resumes the wallpaper, for example behind a fullscreen
+    // window.
     window.livelyWallpaperPlaybackChanged = (data) => {
       paused = Boolean(JSON.parse(data).IsPaused);
       lastFrame = performance.now();
     };
 
+    // A graphics driver reset loses everything drawn so far; starting the page again recovers.
     screen.addEventListener("webglcontextlost", (event) => event.preventDefault());
     screen.addEventListener("webglcontextrestored", () => location.reload());
     window.addEventListener("resize", applyLayout);

@@ -30,13 +30,13 @@ The live page requires WebGL and shows a blank screen without it.
 | `wallpaper.json`                          | Manifest for the unified CLI, Lively packager, and release matrix           |
 | `LivelyInfo.json`                         | Lively's description of the package                                         |
 | `LivelyProperties.json`                   | The settings Lively shows; `js/main.js` reads them                          |
-| `../../shared/web/field.js`, `colour.js`  | Shared WebGL dot field and colour helpers (bundled into `js/` in zip)       |
+| `../../shared/web/`                       | Shared dot field, colour helpers and live page wiring (in `js/` in the zip) |
 | `js/coats.js`                             | The kitty's coats: colours, markings and build                              |
 | `js/cat.js`                               | The kitty's poses and how a pose is drawn                                   |
 | `js/toys.js`                              | The yarn ball, the butterfly, and the hearts and sparkles                   |
 | `js/magic.js`                             | The moon/sun, fireflies and shooting stars behind the kitty                 |
 | `js/mind.js`, `js/play.js`, `js/brain.js` | What the kitty does                                                         |
-| `js/main.js`                              | Screen layout, settings, pointer input and the frame loop                   |
+| `js/main.js`                              | Screen layout, settings, pointer input and the drawing of one frame         |
 | `preview.gif`, `thumbnail.jpg`            | Lively gallery preview; made with `tools/record-preview.js`                 |
 | `tests/`                                  | Offline Bun behaviour and package tests                                     |
 | `tools/`                                  | Maintainer helpers (`coat-sheet.js`, `fingerprint.js`, `record-preview.js`) |

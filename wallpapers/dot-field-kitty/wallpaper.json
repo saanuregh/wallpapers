@@ -3,7 +3,7 @@
   "title": "Dot Field Kitty",
   "engine": "web",
   "lively": {
-    "shared": ["colour.js", "field.js"],
+    "shared": ["colour.js", "field.js", "runner.js"],
     "files": [
       "LivelyInfo.json",
       "LivelyProperties.json",
