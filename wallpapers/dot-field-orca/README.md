@@ -49,7 +49,8 @@ of Living light for exact black: compression leaves some of an MP4's background 
 | `preview.gif`, `thumbnail.jpg` | Lively gallery images, made with the commands below                |
 
 To add a scene, add it to `js/scenes.js`, to the `scene` list in `LivelyProperties.json`, and to
-`modes` and `modeSettings` in `wallpaper.json`. The tests check that they agree.
+`modes` and `modeSettings` in `wallpaper.json`, and to the video jobs in
+`.github/workflows/release.yml`. The tests check that they agree.
 
 Remake the gallery images after a visual change. The preview plays the dance at three times its speed, and is
 recorded without loss because compression noise makes the GIF several times larger:

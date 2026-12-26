@@ -68,6 +68,22 @@ describe("tools/wallpapers.js CLI", () => {
     }
   });
 
+  test("the release records every mode of every wallpaper in every preset once", () => {
+    const workflow = fs.readFileSync(path.join(REPO_ROOT, ".github/workflows/release.yml"), "utf8");
+    const { preset, target } = Bun.YAML.parse(workflow).jobs.videos.strategy.matrix;
+    const all = listWallpapers(REPO_ROOT);
+    const recorded = target.flatMap(({ wallpaper, mode }) => {
+      const { modes } = all.find((w) => w.name === wallpaper);
+      return (mode === "all" ? modes : [mode]).map((each) => `${wallpaper} ${each}`);
+    });
+    expect(recorded.sort()).toEqual(
+      all.flatMap((w) => w.modes.map((m) => `${w.name} ${m}`)).sort(),
+    );
+    for (const w of all) {
+      expect(preset.toSorted()).toEqual(w.video.presets.map((p) => p.name).sort());
+    }
+  });
+
   test("picks only the wallpapers that have the requested mode", () => {
     const all = listWallpapers(REPO_ROOT);
     const names = (target, mode) => selectForMode(all, target, mode).map((w) => w.name);

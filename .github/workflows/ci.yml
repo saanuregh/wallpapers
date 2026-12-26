@@ -18,6 +18,9 @@ jobs:
   bun:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # The renderer that release.yml records with.
+      VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,8 +30,11 @@ jobs:
         with:
           bun-version: "1.4.5"
 
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install ffmpeg and lavapipe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg mesa-vulkan-drivers
+          test -f "$VK_DRIVER_FILES"
 
       - name: Run tests
         run: bun tools/wallpapers.js test

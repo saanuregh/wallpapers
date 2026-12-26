@@ -40,6 +40,10 @@ Download from [GitHub Releases](https://github.com/saanuregh/wallpapers/releases
 Requirements: [Bun](https://bun.sh) 1.4+ and `ffmpeg` (plus Chromium/Chrome on Linux or Windows
 when recording web wallpapers like `dot-field-kitty` and `dot-field-orca`; macOS uses native `WKWebView`).
 
+On Linux, web wallpapers record much faster with Mesa's lavapipe than with Chromium's own software
+renderer. Install it (`mesa-vulkan-drivers` on Ubuntu) and set `VK_DRIVER_FILES` to its driver file, such
+as `/usr/share/vulkan/icd.d/lvp_icd.json`.
+
 ```sh
 # List available wallpapers and video presets
 bun tools/wallpapers.js list
