@@ -41,6 +41,7 @@
           dot-field-lively = lively.mk "dot-field";
           dot-field-oled-lively = lively.mk "dot-field-oled";
           dot-field-kitty-lively = lively.mk "dot-field-kitty";
+          dot-field-orca-lively = lively.mk "dot-field-orca";
         in
         {
           default = dot-field-kitty-lively;
@@ -50,6 +51,7 @@
             dot-field-kitty-lively
             dot-field-oled
             dot-field-oled-lively
+            dot-field-orca-lively
             ;
           dot-field-kitty = dot-field-kitty-lively;
         }

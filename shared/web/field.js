@@ -1,23 +1,23 @@
 "use strict";
-// The dot field. Two WebGL passes: the clouds are computed once per dot into a small texture, then
+// The dot field. Two WebGL passes: the background (clouds by default) is computed once per dot into a small texture, then
 // the screen pass draws one square dot per cell, coloured from that texture with the kitty layer
 // (a 2D canvas, one pixel per dot) blended on top.
 const Field = (() => {
   const VERTEX = "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0.0, 1.0); }";
 
-  const CLOUDS = `
+  // What every background shader starts with: the clock and base colours, looping noise, the dither
+  // threshold, grain and the twinkling stars.
+  const BACKGROUND_HELPERS = `
     precision highp float;
     uniform vec2 grid;
-    uniform float time, time_period, shimmer, shimmer_seconds, magic, ribbon_strength, thin;
-    uniform vec3 ground, hueA, hueB, star_colour, ribbon_colour, ribbon_colour_b;
-    // Clouds are this many times wider than tall.
-    const float STRETCH = 2.2;
-    // The share of dots that are stars, and half the width of a ribbon in units of its noise.
+    uniform float time, time_period, shimmer, shimmer_seconds;
+    uniform vec3 ground, hueA, hueB, star_colour;
+    // The share of dots that are stars.
     const float STAR_SHARE = 0.007;
-    const float RIBBON_WIDTH = 0.03;
 
     vec3 gradient(vec3 corner) {
-      corner.z = mod(corner.z, time_period);
+      // The half keeps a whole number clear of the wrap, where a driver's rounding could miss it.
+      corner.z = floor(mod(corner.z + 0.5, time_period));
       vec3 p = fract(corner * vec3(0.1031, 0.1030, 0.0973));
       p += dot(p, p.yxz + 33.33);
       return fract((p.xxy + p.yxx) * p.zyx) * 2.0 - 1.0;
@@ -50,7 +50,15 @@ const Field = (() => {
       float kind = fract(pick * 7919.0);
       float twinkles = floor(shimmer_seconds * (0.12 + 0.3 * kind) + 0.5);
       return pow(0.5 + 0.5 * sin(6.2832 * (shimmer * twinkles + fract(pick * 4733.0))), 6.0);
-    }
+    }`;
+
+  const CLOUDS = `
+    uniform float magic, ribbon_strength, thin;
+    uniform vec3 ribbon_colour, ribbon_colour_b;
+    // Clouds are this many times wider than tall.
+    const float STRETCH = 2.2;
+    // Half the width of a ribbon in units of its noise.
+    const float RIBBON_WIDTH = 0.03;
 
     void main() {
       vec2 cell = vec2(gl_FragCoord.x - 0.5, grid.y - gl_FragCoord.y - 0.5);
@@ -169,6 +177,9 @@ const Field = (() => {
     return [sweep(minute), sweep(Math.floor(minute / size))];
   }
 
+  // `options.background` replaces the clouds with a wallpaper's own shader: `shader` is GLSL that
+  // follows BACKGROUND_HELPERS and writes a colour, with how lit the dot is as alpha, and `uniforms`
+  // names the uniforms it adds, which `renderOptions.setUniforms` fills in each frame.
   function create(canvas, options = {}) {
     const gl = canvas.getContext("webgl", {
       alpha: false,
@@ -177,7 +188,9 @@ const Field = (() => {
       preserveDrawingBuffer: Boolean(options.preserveDrawingBuffer),
     });
     if (!gl) throw new Error("WebGL is not available");
-    const cloudPass = program(gl, CLOUDS, [
+    const background = options.background || { shader: CLOUDS, uniforms: [] };
+    const cloudPass = program(gl, BACKGROUND_HELPERS + background.shader, [
+      ...background.uniforms,
       "grid",
       "time",
       "time_period",
@@ -228,6 +241,7 @@ const Field = (() => {
     let layout = { cols: 1, rows: 1, cell: 10, dot: 6 };
     let cloudReadBuf = null;
     let cloudFlippedBuf = null;
+    let gridPacket = new Uint8Array(4);
 
     function resize(next) {
       layout = next;
@@ -271,6 +285,7 @@ const Field = (() => {
       gl.uniform3fv(cloudPass.uniforms.ground, colours.ground);
       gl.uniform3fv(cloudPass.uniforms.hueA, colours.hueA);
       gl.uniform3fv(cloudPass.uniforms.hueB, colours.hueB);
+      if (renderOptions.setUniforms) renderOptions.setUniforms(gl, cloudPass.uniforms);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       if (renderOptions.gridOnly) return;
@@ -326,7 +341,37 @@ const Field = (() => {
       return cloudFlippedBuf;
     }
 
-    return { resize, render, readCloudCells };
+    // The last frame rendered with `kittyCtx`'s canvas on top, as one colour per dot, with the kitty's
+    // coverage as alpha. The recorder draws the dots from this, which is faster than a screenshot.
+    function readGrid(kittyCtx, colours) {
+      const cloud = readCloudCells();
+      const cat = kittyCtx.getImageData(0, 0, layout.cols, layout.rows).data;
+      const count = layout.cols * layout.rows;
+      if (gridPacket.length !== count * 4) gridPacket = new Uint8Array(count * 4);
+      const [gr, gg, gb] = Array.from(colours.ground, (channel) => channel * 255);
+      for (let i = 0; i < count * 4; i += 4) {
+        const ca = cloud[i + 3] / 255;
+        const bgR = gr + (cloud[i] - gr) * ca;
+        const bgG = gg + (cloud[i + 1] - gg) * ca;
+        const bgB = gb + (cloud[i + 2] - gb) * ca;
+        const ka = cat[i + 3] / 255;
+        gridPacket[i] = Math.round(bgR + (cat[i] - bgR) * ka);
+        gridPacket[i + 1] = Math.round(bgG + (cat[i + 1] - bgG) * ka);
+        gridPacket[i + 2] = Math.round(bgB + (cat[i + 2] - bgB) * ka);
+        gridPacket[i + 3] = cat[i + 3];
+      }
+      return {
+        cols: layout.cols,
+        rows: layout.rows,
+        cell: layout.cell,
+        dotSize: layout.dot,
+        kittyDotSize: Math.round(layout.cell * colours.kittyDotFill),
+        ground: [Math.round(gr), Math.round(gg), Math.round(gb)],
+        cells: gridPacket,
+      };
+    }
+
+    return { resize, render, readGrid };
   }
 
   return { create, computeLayout, pixelShift };

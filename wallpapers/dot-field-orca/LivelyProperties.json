@@ -1,0 +1,32 @@
+{
+  "scene": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Scene",
+    "items": ["Moon pool", "Living light", "Lagoon (dark)", "Lagoon (light)"]
+  },
+  "dotGrid": {
+    "type": "slider",
+    "value": 10,
+    "min": 6,
+    "max": 24,
+    "step": 1,
+    "text": "Dot spacing",
+    "help": "Pixels between dots on a 4K screen; scaled for other screens."
+  },
+  "speed": {
+    "type": "slider",
+    "value": 100,
+    "min": 0,
+    "max": 300,
+    "step": 10,
+    "text": "Speed (%)",
+    "help": "How fast the orcas swim and the water moves."
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Frame rate",
+    "items": ["Monitor refresh rate", "120", "60", "30"]
+  }
+}

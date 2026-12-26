@@ -216,10 +216,10 @@ function printUsage() {
   console.log(`Usage: bun tools/wallpapers.js <command> [target] [options]
 
 Commands:
-  list                                   List discovered wallpapers and presets
+  list                                   List wallpapers with their modes and presets
   lively <name|all> [-o dist]            Build Lively Wallpaper .zip bundle(s)
-  still  <name|all> [--mode dark|light|all] [--size 1080p|1440p|4k|WxH|all] [--zip] [-o dist]
-  video  <name|all> [--mode dark|light|all] [--preset 1080p30|...|all]
+  still  <name|all> [--mode <mode|all>] [--size 1080p|1440p|4k|WxH|all] [--zip] [-o dist]
+  video  <name|all> [--mode <mode|all>] [--preset 1080p30|...|all]
                     [--width W --height H --fps F --duration S] [--encoder libx264] [--zip] [-o dist]
   all    <name|all> [-o dist]            Build Lively zip, stills, and videos
   test   [name]                          Run bun test across tools/ and wallpapers/`);

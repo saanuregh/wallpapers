@@ -206,37 +206,6 @@
     field.render(clock, settings.magic ? 1 : 0, colours.field, kittyLayer, options);
   }
 
-  let gridPacket = new Uint8Array(4);
-  function readGrid() {
-    const cloud = field.readCloudCells();
-    const cat = ctx.getImageData(0, 0, layout.cols, layout.rows).data;
-    const count = layout.cols * layout.rows;
-    if (gridPacket.length !== count * 4) gridPacket = new Uint8Array(count * 4);
-    const gr = colours.field.ground[0] * 255;
-    const gg = colours.field.ground[1] * 255;
-    const gb = colours.field.ground[2] * 255;
-    for (let i = 0; i < count * 4; i += 4) {
-      const ca = cloud[i + 3] / 255;
-      const bgR = gr + (cloud[i] - gr) * ca;
-      const bgG = gg + (cloud[i + 1] - gg) * ca;
-      const bgB = gb + (cloud[i + 2] - gb) * ca;
-      const ka = cat[i + 3] / 255;
-      gridPacket[i] = Math.round(bgR + (cat[i] - bgR) * ka);
-      gridPacket[i + 1] = Math.round(bgG + (cat[i + 1] - bgG) * ka);
-      gridPacket[i + 2] = Math.round(bgB + (cat[i + 2] - bgB) * ka);
-      gridPacket[i + 3] = cat[i + 3];
-    }
-    return {
-      cols: layout.cols,
-      rows: layout.rows,
-      cell: layout.cell,
-      dotSize: layout.dot,
-      kittyDotSize: Math.round(layout.cell * colours.field.kittyDotFill),
-      ground: [Math.round(gr), Math.round(gg), Math.round(gb)],
-      cells: gridPacket,
-    };
-  }
-
   function snapshot() {
     const { cat, ball } = world;
     return {
@@ -307,7 +276,7 @@
       step,
       world,
       brain: Brain,
-      readGrid,
+      readGrid: () => field.readGrid(ctx, colours.field),
       snapshot,
       checkLoop,
       loopBackground(seconds) {

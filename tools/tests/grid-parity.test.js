@@ -7,6 +7,7 @@ import { expandGridToRgb24, recordWebWallpaper, verifyGridParity } from "../reco
 
 const REPO_ROOT = path.resolve(import.meta.dir, "../..");
 const KITTY_DIR = path.join(REPO_ROOT, "wallpapers", "dot-field-kitty");
+const ORCA_DIR = path.join(REPO_ROOT, "wallpapers", "dot-field-orca");
 const HAS_WEBVIEW = process.platform === "darwin" || Boolean(resolveChromePath());
 
 describe("tools/record-web.js", () => {
@@ -85,6 +86,24 @@ describe("tools/record-web.js", () => {
         }
       } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
+
+  test.skipIf(!HAS_WEBVIEW)(
+    "grid export matches the full render in every scene of a wallpaper with its own background",
+    async () => {
+      const modes = JSON.parse(
+        fs.readFileSync(path.join(ORCA_DIR, "wallpaper.json"), "utf8"),
+      ).modes;
+      for (const mode of modes) {
+        const parity = await verifyGridParity({
+          wallpaperDir: ORCA_DIR,
+          repoRoot: REPO_ROOT,
+          mode,
+        });
+        expect(parity.maxAbsDiff).toBeLessThanOrEqual(2);
       }
     },
     30_000,

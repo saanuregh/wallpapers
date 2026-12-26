@@ -3,7 +3,7 @@
 Cross-platform live and looping wallpapers built with plain HTML/JS/WebGL and [Bun](https://bun.sh).
 Every wallpaper ships as both a **Lively Wallpaper** `.zip` (Windows & browsers) and seamless
 **Linux video loops (MP4) + stills (PNG)** in dark and light modes (`dot-field-oled`
-is dark only) at 1080p, 1440p, and 4K (30 and 60 fps).
+is dark only, and `dot-field-orca` has four scenes) at 1080p, 1440p, and 4K (30 and 60 fps).
 
 ## Wallpapers
 
@@ -12,6 +12,7 @@ is dark only) at 1080p, 1440p, and 4K (30 and 60 fps).
 | [`dot-field`](wallpapers/dot-field/README.md)             | Calm dithered dot-field of slow-drifting procedural clouds in dark, light, or custom hues | Yes                    | Yes             |
 | [`dot-field-kitty`](wallpapers/dot-field-kitty/README.md) | Dot field with stars, aurora, moon/sun, and an interactive kitty playing with a yarn ball | Yes                    | Yes             |
 | [`dot-field-oled`](wallpapers/dot-field-oled/README.md)   | Dot field on true black for OLED screens, with a slow pixel shift in the live version     | Yes                    | Yes             |
+| [`dot-field-orca`](wallpapers/dot-field-orca/README.md)   | A mother orca and her calf play in a dithered sea seen from above, in four scenes         | Yes                    | Yes             |
 
 ## Quick install (prebuilt)
 
@@ -37,7 +38,7 @@ Download from [GitHub Releases](https://github.com/saanuregh/wallpapers/releases
 ## Render locally
 
 Requirements: [Bun](https://bun.sh) 1.4+ and `ffmpeg` (plus Chromium/Chrome on Linux or Windows
-when recording interactive web wallpapers like `dot-field-kitty`; macOS uses native `WKWebView`).
+when recording web wallpapers like `dot-field-kitty` and `dot-field-orca`; macOS uses native `WKWebView`).
 
 ```sh
 # List available wallpapers and video presets
@@ -51,6 +52,7 @@ bun tools/wallpapers.js still dot-field --mode all --size 4k -o dist
 
 # Render seamless MP4 loops (preset or custom dimensions/fps/encoder)
 bun tools/wallpapers.js video dot-field-kitty --mode dark --preset 4k60 -o dist
+bun tools/wallpapers.js video dot-field-orca --mode moon-pool --preset 4k60 -o dist
 bun tools/wallpapers.js video dot-field --mode dark --width 2560 --height 1440 --fps 60 --encoder libx265 -o dist
 
 # Run the test suite
@@ -84,6 +86,7 @@ nix build .#dot-field-lively           # dot-field-lively.zip
 nix build .#dot-field-oled             # true-black 4K still + 15fps loop (offline, no Chromium)
 nix build .#dot-field-oled-lively      # dot-field-oled-lively.zip
 nix build .#dot-field-kitty-lively     # dot-field-kitty-lively.zip
+nix build .#dot-field-orca-lively      # dot-field-orca-lively.zip
 nix run . -- list                      # run the unified Bun CLI
 nix develop .#render                   # shell with bun, ffmpeg, and chromium
 nix flake check -L                     # run offline tests and formatting checks
