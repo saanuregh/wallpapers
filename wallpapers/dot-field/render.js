@@ -422,12 +422,11 @@ export async function renderDotField({
         "+faststart",
         videoPath,
       ],
-      async writeFrames(stdin) {
+      *frames() {
         const frameBuf = new Uint8Array(renderer.count * 3);
         for (let f = 0; f < renderer.totalFrames; f++) {
           renderer.renderGridFrame(f, frameBuf);
-          stdin.write(frameBuf);
-          if ((f & 15) === 15) await stdin.flush();
+          yield frameBuf;
         }
       },
     });

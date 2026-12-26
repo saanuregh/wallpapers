@@ -244,7 +244,7 @@ export async function recordWebWallpaper({
         "+faststart",
         videoPath,
       ],
-      async writeFrames(stdin) {
+      async *frames() {
         for (let frame = 0; frame <= totalFrames; frame++) {
           if (frame === returnFrame) {
             await view.evaluate(`(() => { ${goHomeExpr} })()`);
@@ -279,13 +279,12 @@ export async function recordWebWallpaper({
             if (frame === 0) {
               fs.writeFileSync(stillPath, encodePng({ width, height, channels: 3, data: rgbBuf }));
             }
-            stdin.write(rgbBuf);
+            yield rgbBuf;
           } else {
             const png = await view.screenshot({ format: "png" });
             if (frame === 0) fs.writeFileSync(stillPath, png);
-            stdin.write(png);
+            yield png;
           }
-          if ((frame & 7) === 7) await stdin.flush();
         }
       },
     });

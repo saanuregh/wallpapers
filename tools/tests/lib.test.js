@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { runFfmpeg } from "../lib/ffmpeg.js";
 import { buildLivelyZip, rewriteSharedScripts } from "../lib/lively.js";
 import { encodePng } from "../lib/png.js";
 import { createZip } from "../lib/zip.js";
@@ -88,6 +89,47 @@ describe("tools/lib/png.js", () => {
         fs.rmSync(tmp, { recursive: true, force: true });
       }
     }
+  });
+});
+
+describe("tools/lib/ffmpeg.js", () => {
+  test("reports why ffmpeg quit, not the broken pipe it left behind", async () => {
+    const escaped = [];
+    const onEscaped = (error) => escaped.push(error);
+    process.on("unhandledRejection", onEscaped);
+    try {
+      // Larger than the pipe, so ffmpeg quits while a frame is still being written.
+      const frame = new Uint8Array(1920 * 1080 * 3);
+      const error = await runFfmpeg({
+        args: [
+          ...["-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080"],
+          ...["-i", "pipe:0", "-c:v", "no-such-encoder", "-f", "null", "-"],
+        ],
+        async *frames() {
+          for (let i = 0; i < 20; i++) {
+            yield frame;
+            await Bun.sleep(20);
+          }
+        },
+      }).catch((e) => e);
+      expect(error.message).toMatch(/^ffmpeg exited with code \d+: .*no-such-encoder/);
+      expect(escaped).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onEscaped);
+    }
+  });
+
+  test("stops ffmpeg and keeps the error when making a frame fails", async () => {
+    const cause = Object.assign(new Error("browser went away"), { code: "EPIPE" });
+    const error = await runFfmpeg({
+      args: ["-v", "error", "-f", "rawvideo", "-s", "2x2", "-i", "pipe:0", "-f", "null", "-"],
+      async *frames() {
+        yield new Uint8Array(6);
+        throw cause;
+      },
+    }).catch((e) => e);
+    expect(error.message).toStartWith("browser went away");
+    expect(error.cause).toBe(cause);
   });
 });
 

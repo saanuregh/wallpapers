@@ -37,9 +37,17 @@ export function verifyFrameCount(videoPath, expectedFrames) {
   }
 }
 
-// Spawns ffmpeg, drains stderr concurrently to avoid pipe deadlocks, kills and reaps the child
-// on any writer failure, and attaches ffmpeg stderr text to errors.
-export async function runFfmpeg({ args, writeFrames }) {
+function ffmpegExitError(exitCode, stderrText, options) {
+  return new Error(
+    `ffmpeg exited with code ${exitCode}${stderrText ? `: ${stderrText}` : ""}`,
+    options,
+  );
+}
+
+// Spawns ffmpeg and streams it the byte arrays that `frames()` yields. Drains stderr concurrently to
+// avoid pipe deadlocks, kills and reaps the child when `frames()` fails, and attaches ffmpeg stderr
+// text to errors.
+export async function runFfmpeg({ args, frames }) {
   const ffmpeg = requireFfmpeg();
   const proc = Bun.spawn([ffmpeg, ...args], {
     stdin: "pipe",
@@ -48,17 +56,32 @@ export async function runFfmpeg({ args, writeFrames }) {
   });
   const stderrPromise = new Response(proc.stderr).text();
 
+  let writing = false;
   try {
-    await writeFrames(proc.stdin);
+    for await (const frame of frames()) {
+      writing = true;
+      // A write that is not awaited escapes as an unhandled EPIPE when ffmpeg quits.
+      await proc.stdin.write(frame);
+      await proc.stdin.flush();
+      writing = false;
+    }
+    writing = true;
     await proc.stdin.end();
   } catch (error) {
-    try {
-      proc.kill();
-    } catch {
-      // Child already exited
+    // On a broken pipe ffmpeg is quitting by itself, so let it finish saying why.
+    const ffmpegQuit = writing && error?.code === "EPIPE";
+    if (!ffmpegQuit) {
+      try {
+        proc.kill();
+      } catch {
+        // Child already exited
+      }
     }
-    await proc.exited;
+    const exitCode = await proc.exited;
     const stderrText = (await stderrPromise).trim();
+    if (ffmpegQuit && exitCode !== 0) {
+      throw ffmpegExitError(exitCode, stderrText, { cause: error });
+    }
     const detail = stderrText ? ` (ffmpeg stderr: ${stderrText})` : "";
     throw new Error(`${error instanceof Error ? error.message : String(error)}${detail}`, {
       cause: error,
@@ -68,6 +91,6 @@ export async function runFfmpeg({ args, writeFrames }) {
   const stderrText = (await stderrPromise).trim();
   const exitCode = await proc.exited;
   if (exitCode !== 0) {
-    throw new Error(`ffmpeg exited with code ${exitCode}${stderrText ? `: ${stderrText}` : ""}`);
+    throw ffmpegExitError(exitCode, stderrText);
   }
 }
