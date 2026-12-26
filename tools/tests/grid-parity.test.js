@@ -106,7 +106,6 @@ describe("tools/record-web.js", () => {
           height: 360,
           fps: 15,
           duration: 6,
-          encoder: "ffv1",
         });
         return Bun.hash(fs.readFileSync(videoPath));
       };
