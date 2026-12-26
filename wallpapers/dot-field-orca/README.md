@@ -55,7 +55,7 @@ Remake the gallery images after a visual change. The preview plays the dance at 
 recorded without loss because compression noise makes the GIF several times larger:
 
 ```sh
-bun tools/wallpapers.js video dot-field-orca --mode moon-pool --width 480 --height 270 --fps 12 --duration 20 --encoder ffv1 -o dist
+bun tools/wallpapers.js video dot-field-orca --mode moon-pool --width 480 --height 270 --fps 12 --duration 20 --encoder png -o dist
 ffmpeg -i dist/dot-field-orca-moon-pool-480x270-12fps.mp4 -vf "split[a][b];[a]palettegen=max_colors=32[p];[b][p]paletteuse=dither=none" wallpapers/dot-field-orca/preview.gif
 bun tools/wallpapers.js still dot-field-orca --mode moon-pool --size 800x450 -o dist
 ffmpeg -i dist/dot-field-orca-moon-pool-800x450.png -q:v 3 wallpapers/dot-field-orca/thumbnail.jpg
