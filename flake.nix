@@ -1,5 +1,5 @@
 {
-  description = "Cross-platform live and looping wallpapers";
+  description = "Cross-platform live wallpapers for frame-rust and static PNG stills";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -34,26 +34,26 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          lively = import ./nix/lively.nix { inherit pkgs; };
+          frame = import ./nix/frame.nix { inherit pkgs; };
           dotField = import ./nix/dot-field.nix { inherit pkgs; };
           dot-field = dotField.package;
           dot-field-oled = dotField.oledPackage;
-          dot-field-lively = lively.mk "dot-field";
-          dot-field-oled-lively = lively.mk "dot-field-oled";
-          dot-field-kitty-lively = lively.mk "dot-field-kitty";
-          dot-field-orca-lively = lively.mk "dot-field-orca";
+          dot-field-frame = frame.mk "dot-field";
+          dot-field-oled-frame = frame.mk "dot-field-oled";
+          dot-field-kitty-frame = frame.mk "dot-field-kitty";
+          dot-field-orca-frame = frame.mk "dot-field-orca";
         in
         {
-          default = dot-field-kitty-lively;
+          default = dot-field-kitty-frame;
           inherit
             dot-field
-            dot-field-lively
-            dot-field-kitty-lively
+            dot-field-frame
+            dot-field-kitty-frame
             dot-field-oled
-            dot-field-oled-lively
-            dot-field-orca-lively
+            dot-field-oled-frame
+            dot-field-orca-frame
             ;
-          dot-field-kitty = dot-field-kitty-lively;
+          dot-field-kitty = dot-field-kitty-frame;
         }
       );
 
@@ -65,10 +65,9 @@
             name = "wallpapers";
             runtimeInputs = [
               pkgs.bun
-              pkgs.ffmpeg-headless
             ];
             text = ''
-              exec bun ${self}/tools/wallpapers.js "$@"
+              exec bun ${self}/tools/wallpapers.ts "$@"
             '';
           };
         in
@@ -76,7 +75,7 @@
           default = {
             type = "app";
             program = "${cli}/bin/wallpapers";
-            meta.description = "Build and render cross-platform wallpapers";
+            meta.description = "Build frame-rust wallpaper archives and static PNG stills";
           };
         }
       );
@@ -93,7 +92,6 @@
               {
                 nativeBuildInputs = [
                   pkgs.bun
-                  pkgs.ffmpeg-headless
                   pkgs.unzip
                 ];
               }
@@ -101,7 +99,19 @@
                 cp -r ${self} src
                 chmod -R u+w src
                 cd src
-                bun tools/wallpapers.js test
+                bun tools/wallpapers.ts test
+                touch $out
+              '';
+          typecheck =
+            pkgs.runCommand "check-wallpapers-typecheck"
+              {
+                nativeBuildInputs = [ pkgs.typescript ];
+              }
+              ''
+                cp -r ${self} src
+                chmod -R u+w src
+                cd src
+                tsc --noEmit
                 touch $out
               '';
           format = pkgs.runCommand "check-format" { nativeBuildInputs = [ formatter ]; } ''
@@ -123,7 +133,7 @@
           basePackages = [
             (formatterFor pkgs)
             pkgs.bun
-            pkgs.ffmpeg-headless
+            pkgs.typescript
           ];
         in
         {

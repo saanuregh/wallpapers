@@ -1,57 +1,58 @@
 # Dot Field Kitty
 
-A live wallpaper for [Lively Wallpaper](https://github.com/lively-community/lively) on Windows (and
-any WebGL-capable browser), plus seamless looping MP4s and PNG stills for Linux. It draws a dithered
-dot field with stars, glowing ribbons, and a moon (or sun in light mode), and a kitty that chases,
-bats, and pounces on a yarn ball—and now and then catches it.
+An interactive live wallpaper for [`frame-rust`](https://github.com/aliumutidiz/frame-rust) on
+Windows, Linux Wayland, and macOS, plus static PNG stills. It draws a dithered dot field with stars,
+glowing ribbons, and a moon (or sun in light mode), and a kitty that chases, bats, and pounces on a
+yarn ball—and now and then catches it.
 
-In Lively or a browser it runs live at your monitor's refresh rate and reacts to the mouse: moving
-over the kitty pets it, clicking it makes it jump, and clicking elsewhere throws the ball.
+It reacts to the mouse: moving over the kitty pets it, clicking it makes it jump, and clicking
+elsewhere throws the ball.
 
 ## Install
 
-- **Windows (Lively Wallpaper):** download `dot-field-kitty-lively.zip` from GitHub Releases (or
-  build locally with `bun tools/wallpapers.js lively dot-field-kitty -o dist`) and drag it into the
-  Lively window. Right-click → **Customise** for coats, accessories, themes, and speed settings.
-- **Linux (MP4 loop / PNG still):** download `dot-field-kitty-video-<res>-<fps>fps.zip` or
-  `dot-field-kitty-stills.zip` from GitHub Releases, or render locally:
+- **`frame-rust` (Windows, Linux Wayland, macOS):** download `dot-field-kitty-frame.zip` from GitHub
+  Releases (or build locally with `bun tools/wallpapers.ts frame dot-field-kitty -o dist`) and drag
+  it into `frame-rust`. Customize coats, accessories, themes, speed, and optional **Audio reactive**
+  mode (off by default) in the inspector panel. On Hyprland, enable **Settings → Playback & Rules →
+  Interactive web wallpapers** (or run `frame-tools run-web <dir> --interactive`) for click-to-throw
+  support.
+- **Static PNG still:** download `dot-field-kitty-stills.zip` from GitHub Releases, or render
+  locally:
 
   ```sh
-  bun tools/wallpapers.js video dot-field-kitty --mode dark --preset 4k60 -o dist
-  bun tools/wallpapers.js still dot-field-kitty --mode light --size 4k -o dist
+  bun tools/wallpapers.ts still dot-field-kitty --mode light --size 4k -o dist
   ```
 
 The live page requires WebGL and shows a blank screen without it.
 
 ## Layout
 
-| Path                                      | What it holds                                                               |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| `wallpaper.json`                          | Manifest for the unified CLI, Lively packager, and release matrix           |
-| `LivelyInfo.json`                         | Lively's description of the package                                         |
-| `LivelyProperties.json`                   | The settings Lively shows; `js/main.js` reads them                          |
-| `../../shared/web/`                       | Shared dot field, colour helpers and live page wiring (in `js/` in the zip) |
-| `js/coats.js`                             | The kitty's coats: colours, markings and build                              |
-| `js/cat.js`                               | The kitty's poses and how a pose is drawn                                   |
-| `js/toys.js`                              | The yarn ball, the butterfly, and the hearts and sparkles                   |
-| `js/magic.js`                             | The moon/sun, fireflies and shooting stars behind the kitty                 |
-| `js/mind.js`, `js/play.js`, `js/brain.js` | What the kitty does                                                         |
-| `js/main.js`                              | Screen layout, settings, pointer input and the drawing of one frame         |
-| `preview.gif`, `thumbnail.jpg`            | Lively gallery preview; made with `tools/record-preview.js`                 |
-| `tests/`                                  | Offline Bun behaviour and package tests                                     |
-| `tools/`                                  | Maintainer helpers (`coat-sheet.js`, `fingerprint.js`, `record-preview.js`) |
+| Path                                         | What it holds                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `wallpaper.json`                             | Manifest for the unified CLI, `frame-rust` packager, and still capture      |
+| `project.json`                               | `frame-rust` / Wallpaper Engine metadata and inspector properties           |
+| `../../shared/web/`                          | Shared dot field, colour helpers and `frame-rust` page wiring               |
+| `src/coats.ts`                               | The kitty's coats: colours, markings and build                              |
+| `src/cat-pose.ts`, `src/cat.ts`              | The kitty's pose geometry and rendering                                     |
+| `src/toys.ts`                                | The yarn ball, the butterfly, and the hearts and sparkles                   |
+| `src/magic.ts`                               | The moon/sun, fireflies and shooting stars behind the kitty                 |
+| `src/mind.ts`, `src/play.ts`, `src/brain.ts` | What the kitty does                                                         |
+| `src/main.ts`                                | Screen layout, settings, pointer input and the drawing of one frame         |
+| `preview.gif`, `thumbnail.jpg`               | Library preview images; made with `tools/record-preview.ts`                 |
+| `tests/`                                     | Offline Bun behaviour and package tests                                     |
+| `tools/`                                     | Maintainer helpers (`coat-sheet.ts`, `fingerprint.ts`, `record-preview.ts`) |
 
 ## Working on it
 
-Open `index.html` in Chromium to preview it. Add `?hold=sit` (or any state in `js/brain.js` or
-`js/play.js`) to keep the kitty in one pose.
+Add `?hold=sit` (or any state in `src/brain.ts` or `src/play.ts`) when previewing to keep the kitty
+in one pose.
 
 | Task                                   | Command                                                                |
 | -------------------------------------- | ---------------------------------------------------------------------- |
 | Run the tests                          | `bun test wallpapers/dot-field-kitty/tests/`                           |
-| Prove a change kept behaviour the same | `bun wallpapers/dot-field-kitty/tools/fingerprint.js` before & after   |
-| Look over every coat                   | `bun wallpapers/dot-field-kitty/tools/coat-sheet.js OUT [dark\|light]` |
-| Re-record the looping preview          | `bun wallpapers/dot-field-kitty/tools/record-preview.js DIR 12.55 20`  |
+| Prove a change kept behaviour the same | `bun wallpapers/dot-field-kitty/tools/fingerprint.ts` before & after   |
+| Look over every coat                   | `bun wallpapers/dot-field-kitty/tools/coat-sheet.ts OUT [dark\|light]` |
+| Re-record the looping preview          | `bun wallpapers/dot-field-kitty/tools/record-preview.ts DIR 12.55 20`  |
 
-To add a coat, add an entry to `js/coats.js` and its name to the `kitty` list in
-`LivelyProperties.json`, before `"Surprise me"`. The test suite checks that the two lists agree.
+To add a coat, add an entry to `src/coats.ts` and its option to `kitty` in `project.json`, before
+`"Surprise me"`. The test suite checks that the two lists agree.

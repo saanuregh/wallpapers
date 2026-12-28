@@ -1,5 +1,5 @@
-# Builds cross-platform Lively zips, PNG stills, and MP4 loops across 1080p/1440p/4K at 30/60 fps
-# and publishes them to a GitHub Release on v* tags (or uploads artifacts on manual dispatch).
+# Builds cross-platform frame-rust wallpaper archives (native wgpu scenes and bundled web packages)
+# and static PNG stills across 1080p/1440p/4K, publishing them to a GitHub Release on v* tags.
 name: release
 
 on:
@@ -11,13 +11,13 @@ permissions:
   contents: read
 
 env:
-  # Chromium draws with this software renderer, lavapipe, which is much faster than its own SwiftShader.
+  # Chromium draws with Mesa's lavapipe software Vulkan driver for headless still capture.
   VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
 
 jobs:
-  lively-and-stills:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,7 +25,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
 
       - name: Install lavapipe
         run: |
@@ -33,67 +33,26 @@ jobs:
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
           test -f "$VK_DRIVER_FILES"
 
-      - name: Build Lively zips and stills
+      - name: Build frame-rust zips and PNG stills
         run: |
-          bun tools/wallpapers.js lively all -o dist
-          bun tools/wallpapers.js still all --mode all --size all --zip -o dist
+          bun tools/wallpapers.ts frame all -o dist
+          bun tools/wallpapers.ts still all --mode all --size all --zip -o dist
 
-      - name: Upload Lively and stills bundles
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum *.zip | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload release bundle artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-lively-and-stills
-          path: dist/*.zip
-          if-no-files-found: error
-
-  videos:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        # Longest jobs first, because only some run at once. The orca's scenes are a job each, and
-        # `publish` joins them.
-        preset: [4k60, 1440p60, 1080p60, 4k30, 1440p30, 1080p30]
-        target:
-          - { wallpaper: dot-field-orca, mode: moon-pool }
-          - { wallpaper: dot-field-orca, mode: living-light }
-          - { wallpaper: dot-field-orca, mode: lagoon-dark }
-          - { wallpaper: dot-field-orca, mode: lagoon-light }
-          - { wallpaper: dot-field-kitty, mode: all }
-          - { wallpaper: dot-field, mode: all }
-          - { wallpaper: dot-field-oled, mode: all }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "1.4.5"
-
-      - name: Install ffmpeg and lavapipe
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg mesa-vulkan-drivers
-          test -f "$VK_DRIVER_FILES"
-
-      - name: Render ${{ matrix.target.wallpaper }} ${{ matrix.preset }} (mode ${{ matrix.target.mode }})
-        run: |
-          bun tools/wallpapers.js video "${{ matrix.target.wallpaper }}" \
-            --mode "${{ matrix.target.mode }}" \
-            --preset "${{ matrix.preset }}" \
-            --zip \
-            -o dist
-
-      - name: Upload video bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-video-${{ matrix.target.wallpaper }}-${{ matrix.target.mode }}-${{ matrix.preset }}
-          path: dist/*.zip
+          name: release-bundle
+          path: dist/*
           if-no-files-found: error
 
   publish:
-    needs: [lively-and-stills, videos]
+    needs: [build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -101,34 +60,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: parts
-
-      - name: Join the zips that were rendered in parts
-        run: |
-          mkdir release-assets
-          for name in $(basename -a parts/*/*.zip | sort -u); do
-            zips=(parts/*/"$name")
-            if [ "${#zips[@]}" -eq 1 ]; then
-              mv "${zips[0]}" release-assets/
-            else
-              for zip in "${zips[@]}"; do unzip -q "$zip" -d joined; done
-              (cd joined && zip -q0X "../release-assets/$name" ./*)
-              rm -r joined "${zips[@]}"
-            fi
-          done
-
-      - name: Generate checksums
-        run: |
-          cd release-assets
-          sha256sum *.zip | sort -k2 > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Upload combined release bundle artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
           name: release-bundle
-          path: release-assets/*
-          if-no-files-found: error
+          path: release-assets
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

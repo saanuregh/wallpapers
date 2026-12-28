@@ -1,0 +1,14 @@
+{
+  "general": {
+    "orthogonalprojection": { "width": 1920, "height": 1080 },
+    "clearcolor": "0.0941 0.0941 0.1216"
+  },
+  "objects": [
+    {
+      "name": "dot-field",
+      "image": "models/dotfield.json",
+      "origin": "960 540 0",
+      "size": "1920 1080"
+    }
+  ]
+}

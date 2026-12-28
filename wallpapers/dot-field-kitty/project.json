@@ -1,0 +1,157 @@
+{
+  "title": "Dot Field Kitty",
+  "description": "A dithered dot field under a magical sky, where a kitty chases, bats and pounces on a yarn ball. Click to throw the ball; pet the kitty with your cursor.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.gif",
+  "contentrating": "Everyone",
+  "tags": ["Cute", "Cat", "Interactive", "Abstract", "Minimal"],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "sectionKitty": {
+        "type": "text",
+        "text": "Kitty",
+        "order": 1
+      },
+      "kitty": {
+        "type": "combo",
+        "text": "Kitty",
+        "value": 0,
+        "order": 2,
+        "options": [
+          { "label": "Cream tabby", "value": 0 },
+          { "label": "Ginger tabby", "value": 1 },
+          { "label": "Grey tabby", "value": 2 },
+          { "label": "Black", "value": 3 },
+          { "label": "Tuxedo", "value": 4 },
+          { "label": "White", "value": 5 },
+          { "label": "Calico", "value": 6 },
+          { "label": "Siamese", "value": 7 },
+          { "label": "Blue-grey", "value": 8 },
+          { "label": "Surprise me", "value": 9 }
+        ]
+      },
+      "accessory": {
+        "type": "combo",
+        "text": "Kitty wears",
+        "value": 1,
+        "order": 3,
+        "options": [
+          { "label": "Nothing", "value": 0 },
+          { "label": "Fairy wings", "value": 1 },
+          { "label": "Wizard hat", "value": 2 }
+        ]
+      },
+      "kittySize": {
+        "type": "slider",
+        "text": "Kitty size (%)",
+        "value": 100,
+        "min": 50,
+        "max": 250,
+        "order": 4
+      },
+      "floorHeight": {
+        "type": "slider",
+        "text": "Floor height (%)",
+        "value": 7,
+        "min": 0,
+        "max": 40,
+        "order": 5
+      },
+      "catchChance": {
+        "type": "slider",
+        "text": "Catch chance (%)",
+        "value": 35,
+        "min": 0,
+        "max": 100,
+        "order": 6
+      },
+      "yarnBall": {
+        "type": "bool",
+        "text": "Yarn ball",
+        "value": true,
+        "order": 7
+      },
+      "butterflies": {
+        "type": "bool",
+        "text": "Butterflies",
+        "value": true,
+        "order": 8
+      },
+      "sectionSky": {
+        "type": "text",
+        "text": "Sky & field",
+        "order": 9
+      },
+      "magic": {
+        "type": "bool",
+        "text": "Magic: stars, ribbons, moon, fireflies and sparkles",
+        "value": true,
+        "order": 10
+      },
+      "dotGrid": {
+        "type": "slider",
+        "text": "Dot spacing",
+        "value": 10,
+        "min": 6,
+        "max": 24,
+        "order": 11
+      },
+      "cloudSpeed": {
+        "type": "slider",
+        "text": "Cloud speed (%)",
+        "value": 100,
+        "min": 0,
+        "max": 400,
+        "order": 12
+      },
+      "audioReactive": {
+        "type": "bool",
+        "text": "Audio reactive",
+        "value": false,
+        "order": 13
+      },
+      "sectionColours": {
+        "type": "text",
+        "text": "Colours",
+        "order": 14
+      },
+      "theme": {
+        "type": "combo",
+        "text": "Colours",
+        "value": 0,
+        "order": 15,
+        "options": [
+          { "label": "Dark", "value": 0 },
+          { "label": "Light", "value": 1 },
+          { "label": "Custom (the colours below)", "value": 2 }
+        ]
+      },
+      "schemecolor": {
+        "type": "color",
+        "text": "Nose, ears and yarn",
+        "value": "1 0.5608 0.702",
+        "order": 16
+      },
+      "groundColor": {
+        "type": "color",
+        "text": "Background",
+        "value": "0.0549 0.0549 0.0549",
+        "order": 17
+      },
+      "dotColorA": {
+        "type": "color",
+        "text": "Dot colour 1",
+        "value": "0.5098 0.7059 0.9961",
+        "order": 18
+      },
+      "dotColorB": {
+        "type": "color",
+        "text": "Dot colour 2",
+        "value": "0.7529 0.6196 0.9882",
+        "order": 19
+      }
+    }
+  }
+}

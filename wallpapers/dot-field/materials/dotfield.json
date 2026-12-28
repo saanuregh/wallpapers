@@ -1,0 +1,28 @@
+{
+  "passes": [
+    {
+      "shader": "dotfield",
+      "blending": "normal",
+      "cullmode": "nocull",
+      "depthtest": "disabled",
+      "depthwrite": "disabled",
+      "usershadervalues": {
+        "theme": "theme",
+        "groundColor": "groundcolor",
+        "schemecolor": "dotcolora",
+        "dotColorB": "dotcolorb",
+        "dotGrid": "dotgrid",
+        "cloudSpeed": "cloudspeed"
+      },
+      "constantshadervalues": {
+        "thin": 0,
+        "pixelshift": 0
+      },
+      "combos": {
+        "AUDIOREACTIVE": {
+          "user": "audioReactive"
+        }
+      }
+    }
+  ]
+}

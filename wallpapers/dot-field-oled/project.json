@@ -1,0 +1,58 @@
+{
+  "title": "Dot Field OLED",
+  "description": "A calm dithered dot field of slow-drifting procedural clouds on true black with 1-minute OLED pixel shift.",
+  "type": "scene",
+  "file": "scene.json",
+  "preview": "preview.gif",
+  "contentrating": "Everyone",
+  "tags": ["OLED", "AMOLED", "Dark", "Minimal", "Abstract"],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "heading_colours": {
+        "order": 0,
+        "text": "Colours",
+        "type": "text"
+      },
+      "schemecolor": {
+        "order": 1,
+        "text": "First dot colour",
+        "type": "color",
+        "value": "0.4078 0.5961 0.8314"
+      },
+      "dotColorB": {
+        "order": 2,
+        "text": "Second dot colour",
+        "type": "color",
+        "value": "0.5804 0.4706 0.8157"
+      },
+      "heading_field": {
+        "order": 3,
+        "text": "Field",
+        "type": "text"
+      },
+      "dotGrid": {
+        "order": 4,
+        "text": "Dot spacing",
+        "type": "slider",
+        "value": 10,
+        "min": 6,
+        "max": 20
+      },
+      "cloudSpeed": {
+        "order": 5,
+        "text": "Cloud speed (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 200
+      },
+      "audioReactive": {
+        "order": 6,
+        "text": "Audio reactive",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

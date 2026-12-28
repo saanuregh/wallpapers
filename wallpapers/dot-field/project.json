@@ -1,0 +1,75 @@
+{
+  "title": "Dot Field",
+  "description": "A calm dithered dot field of slow-drifting procedural clouds in dark, light, or custom colours.",
+  "type": "scene",
+  "file": "scene.json",
+  "preview": "preview.gif",
+  "contentrating": "Everyone",
+  "tags": ["Abstract", "Minimal", "Relaxing", "Procedural"],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "heading_colours": {
+        "order": 0,
+        "text": "Colours",
+        "type": "text"
+      },
+      "theme": {
+        "order": 1,
+        "text": "Theme",
+        "type": "combo",
+        "value": 0,
+        "options": [
+          { "label": "Dark", "value": 0 },
+          { "label": "Light", "value": 1 },
+          { "label": "Custom (the colours below)", "value": 2 }
+        ]
+      },
+      "schemecolor": {
+        "order": 2,
+        "text": "First dot colour (Custom)",
+        "type": "color",
+        "value": "0.4078 0.5961 0.8314"
+      },
+      "dotColorB": {
+        "order": 3,
+        "text": "Second dot colour (Custom)",
+        "type": "color",
+        "value": "0.5804 0.4706 0.8157"
+      },
+      "groundColor": {
+        "order": 4,
+        "text": "Background colour (Custom)",
+        "type": "color",
+        "value": "0.0941 0.0941 0.1216"
+      },
+      "heading_field": {
+        "order": 5,
+        "text": "Field",
+        "type": "text"
+      },
+      "dotGrid": {
+        "order": 6,
+        "text": "Dot spacing",
+        "type": "slider",
+        "value": 10,
+        "min": 6,
+        "max": 20
+      },
+      "cloudSpeed": {
+        "order": 7,
+        "text": "Cloud speed (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 200
+      },
+      "audioReactive": {
+        "order": 8,
+        "text": "Audio reactive",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

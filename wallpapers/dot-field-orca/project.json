@@ -1,0 +1,48 @@
+{
+  "title": "Dot Field Orca",
+  "description": "A mother orca and her calf play in a dithered sea seen from above, circling the moon's reflection and leaving glowing wakes.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.gif",
+  "contentrating": "Everyone",
+  "tags": ["Nature", "Ocean", "Animals", "Abstract", "Relaxing"],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "scene": {
+        "order": 0,
+        "text": "Scene",
+        "type": "combo",
+        "value": 0,
+        "options": [
+          { "label": "Moon pool", "value": 0 },
+          { "label": "Living light", "value": 1 },
+          { "label": "Lagoon (dark)", "value": 2 },
+          { "label": "Lagoon (light)", "value": 3 }
+        ]
+      },
+      "dotGrid": {
+        "order": 1,
+        "text": "Dot spacing",
+        "type": "slider",
+        "value": 10,
+        "min": 6,
+        "max": 24
+      },
+      "speed": {
+        "order": 2,
+        "text": "Speed (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 300
+      },
+      "audioReactive": {
+        "order": 3,
+        "text": "Audio reactive",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ pkgs.treefmt.withConfig {
           "--print-width=100"
         ];
         includes = [
+          "*.ts"
           "*.js"
           "*.json"
           "*.md"

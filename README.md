@@ -1,79 +1,78 @@
 # Wallpapers
 
-Cross-platform live and looping wallpapers built with plain HTML/JS/WebGL and [Bun](https://bun.sh).
-Every wallpaper ships as both a **Lively Wallpaper** `.zip` (Windows & browsers) and seamless
-**Linux video loops (MP4) + stills (PNG)** in dark and light modes (`dot-field-oled`
-is dark only, and `dot-field-orca` has four scenes) at 1080p, 1440p, and 4K (30 and 60 fps).
+Cross-platform live wallpapers built in TypeScript and GLSL for
+[`frame-rust`](https://github.com/aliumutidiz/frame-rust) (Windows, Linux Wayland, and macOS via
+[`frame-rust-for-mac`](https://github.com/ExorTek/frame-rust-for-mac)), plus static PNG stills at
+1080p, 1440p, and 4K.
+
+Pure-shader wallpapers (`dot-field`, `dot-field-oled`) run as **native `wgpu` scenes**
+(`type: "scene"`, zero browser process); interactive Canvas2D + WebGL wallpapers (`dot-field-kitty`,
+`dot-field-orca`) ship as **self-contained web bundles** (`type: "web"`).
 
 ## Wallpapers
 
-| Wallpaper                                                 | Description                                                                               | Lively (Windows / Web) | Linux MP4 & PNG |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------- | --------------- |
-| [`dot-field`](wallpapers/dot-field/README.md)             | Calm dithered dot-field of slow-drifting procedural clouds in dark, light, or custom hues | Yes                    | Yes             |
-| [`dot-field-kitty`](wallpapers/dot-field-kitty/README.md) | Dot field with stars, aurora, moon/sun, and an interactive kitty playing with a yarn ball | Yes                    | Yes             |
-| [`dot-field-oled`](wallpapers/dot-field-oled/README.md)   | Dot field on true black for OLED screens, with a slow pixel shift in the live version     | Yes                    | Yes             |
-| [`dot-field-orca`](wallpapers/dot-field-orca/README.md)   | A mother orca and her calf play in a dithered sea seen from above, in four scenes         | Yes                    | Yes             |
+| Wallpaper                                                 | Description                                                                               | `frame-rust` engine | Static PNG stills |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------- | ----------------- |
+| [`dot-field`](wallpapers/dot-field/README.md)             | Calm dithered dot-field of slow-drifting procedural clouds in dark, light, or custom hues | Native `wgpu` scene | Dark, Light       |
+| [`dot-field-kitty`](wallpapers/dot-field-kitty/README.md) | Dot field with stars, aurora, moon/sun, and an interactive kitty playing with a yarn ball | Web (interactive)   | Dark, Light       |
+| [`dot-field-oled`](wallpapers/dot-field-oled/README.md)   | Dot field on true black for OLED screens with a 1-minute GPU pixel shift                  | Native `wgpu` scene | Dark              |
+| [`dot-field-orca`](wallpapers/dot-field-orca/README.md)   | A mother orca and her calf play in a dithered sea seen from above, in four scenes         | Web                 | Four scenes       |
 
 ## Quick install (prebuilt)
 
 Download from [GitHub Releases](https://github.com/saanuregh/wallpapers/releases):
 
-- **Windows ([Lively Wallpaper](https://github.com/lively-community/lively)):** download
-  `<name>-lively.zip` and drag it into the Lively window. Right-click → **Customise** for theme,
-  dot size, speed, and coat settings.
-- **Linux (live video loop on Wayland):** download `<name>-video-<res>-<fps>fps.zip` (contains
-  each mode's `.mp4` + `.png`) and run with [`mpvpaper`](https://github.com/GhostNaN/mpvpaper):
-
-  ```sh
-  mpvpaper -o "no-audio loop-file=inf" '*' dot-field-kitty-dark-3840x2160-60fps.mp4
-  ```
-
-- **Linux (static PNG):** download `<name>-stills.zip` and set with `hyprpaper`, `swww`, or your
-  desktop's wallpaper picker:
+- **Live wallpaper ([`frame-rust`](https://github.com/aliumutidiz/frame-rust) on Windows, Linux Wayland, or macOS):**
+  download `<name>-frame.zip` and drag it into the `frame-rust` window (or **Import → Import File or Archive…**).
+  - Customize themes, colours, dot spacing, speed, coats, and scenes in the right-hand inspector panel.
+  - On **Hyprland**, enable **Settings → Playback & Rules → Interactive web wallpapers** (or run
+    `frame-tools run-web <dir> --interactive`) so `dot-field-kitty` receives clicks to throw the yarn ball.
+  - No Steam or Wallpaper Engine installation is required.
+- **Static PNG still:** download `<name>-stills.zip` and set with `hyprpaper`, `swww`, or your desktop's wallpaper picker:
 
   ```sh
   swww img dot-field-dark-4k.png
   ```
 
-## Render locally
+## Build and develop locally
 
-Requirements: [Bun](https://bun.sh) 1.4+ and `ffmpeg` (plus Chromium/Chrome on Linux or Windows
-when recording web wallpapers like `dot-field-kitty` and `dot-field-orca`; macOS uses native `WKWebView`).
+Requirements: [Bun](https://bun.sh) 1.5+ (plus Chromium/Chrome on Linux or Windows when capturing
+PNG stills for web wallpapers like `dot-field-kitty` and `dot-field-orca`; macOS uses native `WKWebView`).
 
-On Linux, web wallpapers record much faster with Mesa's lavapipe than with Chromium's own software
-renderer. Install it (`mesa-vulkan-drivers` on Ubuntu) and set `VK_DRIVER_FILES` to its driver file, such
-as `/usr/share/vulkan/icd.d/lvp_icd.json`.
+On Linux, headless Chromium renders faster with Mesa's lavapipe (`mesa-vulkan-drivers`) by setting
+`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 
 ```sh
-# List available wallpapers and video presets
-bun tools/wallpapers.js list
+# List wallpapers, frame-rust engines, and modes
+bun tools/wallpapers.ts list
 
-# Build Lively Wallpaper zips
-bun tools/wallpapers.js lively all -o dist
+# Build frame-rust wallpaper archives (dist/*-frame.zip)
+bun tools/wallpapers.ts frame all -o dist
 
-# Render PNG stills (1080p, 1440p, 4k, or custom WxH)
-bun tools/wallpapers.js still dot-field --mode all --size 4k -o dist
+# Render static PNG stills (1080p, 1440p, 4k, or custom WxH)
+bun tools/wallpapers.ts still dot-field --mode all --size 4k -o dist
+bun tools/wallpapers.ts still dot-field-kitty --mode dark --size 1440p -o dist
 
-# Render seamless MP4 loops (preset or custom dimensions/fps/encoder)
-bun tools/wallpapers.js video dot-field-kitty --mode dark --preset 4k60 -o dist
-bun tools/wallpapers.js video dot-field-orca --mode moon-pool --preset 4k60 -o dist
-bun tools/wallpapers.js video dot-field --mode dark --width 2560 --height 1440 --fps 60 --encoder libx265 -o dist
-
-# Run the test suite
-bun tools/wallpapers.js test
+# Typecheck, lint, format check, and tests (all built into Bun 1.5)
+bun check
+bun lint
+bun fmt --check
+bun tools/wallpapers.ts test
 ```
 
-## Layout
+## Layout and adding a wallpaper
 
-- `wallpapers/<name>/` — self-contained wallpapers auto-discovered via `wallpaper.json`.
-- `shared/web/` — shared browser WebGL dot-field shader (`field.js`), live runner
-  (`runner.js`), and colour helpers (`colour.js`).
-- `tools/` — zero-dependency Bun CLI (`wallpapers.js`), web recorder (`record-web.js`), and ZIP/PNG/WebView helpers (`lib/`).
+- `wallpapers/<name>/` — self-contained wallpaper auto-discovered via `wallpaper.json` and `project.json`:
+  - **Native `wgpu` scene (`frame.type: "scene"`):** `project.json`, `scene.json`, `models/`, `materials/`, and optional shared shaders from `shared/scene/`.
+  - **Web wallpaper (`frame.type: "web"`):** `project.json`, `index.html` (`<script src="app.js"></script>`), and typed ES modules under `src/` bundled by `Bun.build`.
+- `shared/scene/` — shared native `wgpu` GLSL dot-field shader (`dotfield.vert`, `dotfield.frag`).
+- `shared/web/` — shared typed browser runtime (`colour.ts`, `field.ts`, `runner.ts`, `types.ts`).
+- `tools/` — zero-dependency TypeScript CLI (`wallpapers.ts`), `frame-rust` packager (`lib/frame.ts`), schema validators (`lib/manifest.ts`), still capture (`record-web.ts`), and ZIP/PNG/WebView helpers (`lib/`).
 - `nix/` & `flake.nix` — optional Nix flake integration.
 
 ## Optional: Nix
 
-Nix is not required, but `flake.nix` exposes packages, an overlay, and dev shells for NixOS users:
+`flake.nix` exposes `frame-rust` archives, offline PNG stills, an overlay, and dev shells:
 
 ```nix
 inputs.wallpapers.url = "github:saanuregh/wallpapers";
@@ -85,15 +84,15 @@ pkgs.mkDotFieldWallpaper {
 ```
 
 ```sh
-nix build .#dot-field                  # dark & light 4K stills + 15fps loops (offline, no Chromium)
-nix build .#dot-field-lively           # dot-field-lively.zip
-nix build .#dot-field-oled             # true-black 4K still + 15fps loop (offline, no Chromium)
-nix build .#dot-field-oled-lively      # dot-field-oled-lively.zip
-nix build .#dot-field-kitty-lively     # dot-field-kitty-lively.zip
-nix build .#dot-field-orca-lively      # dot-field-orca-lively.zip
+nix build .#dot-field-frame            # dot-field-frame.zip (native wgpu scene)
+nix build .#dot-field-oled-frame       # dot-field-oled-frame.zip (native wgpu scene)
+nix build .#dot-field-kitty-frame      # dot-field-kitty-frame.zip (interactive web bundle)
+nix build .#dot-field-orca-frame       # dot-field-orca-frame.zip (web bundle)
+nix build .#dot-field                  # dark & light 4K PNG stills (offline, no Chromium)
+nix build .#dot-field-oled             # true-black 4K PNG still (offline, no Chromium)
 nix run . -- list                      # run the unified Bun CLI
-nix develop .#render                   # shell with bun, ffmpeg, and chromium
-nix flake check -L                     # run offline tests and formatting checks
+nix develop .#render                   # shell with bun, typescript, and chromium
+nix flake check -L                     # run offline tests, typecheck, and formatting checks
 ```
 
 ## License
